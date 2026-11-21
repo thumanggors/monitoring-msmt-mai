@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>MSMT Monitoring x PT. MEDIA AKSES INDONESIA</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <style>
     :root { --green:#16a34a; --amber:#d97706; --red:#dc2626; --accent:#0f7a3d; --accent2:#0a4a35; --gold:#c9962e; --slate:#94a3b8;
             --navy:#0a3d2c; --ink:#16302a; --muted:#5f7169; --line:#e1ebe5; --bg:#f3f7f4; --card:#fff;
@@ -64,6 +66,26 @@
     .dlg-close { height:36px; width:36px; padding:0; border-radius:50%; font-size:18px; line-height:1; }
     .dlg-body { padding:16px 20px 20px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
     .dlg-body .scroll { max-height:none; flex:1; min-height:0; }
+    .grid2.dk { grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); }
+    #map { height:460px; border-radius:10px; z-index:0; background:#e8f1ec; }
+    .map-lbl { background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font-size:11px; font-weight:700; color:var(--navy); box-shadow:none; }
+    .map-lbl::before { display:none; }
+    .map-num { background:transparent; border:none; box-shadow:none; color:#fff; font-weight:800; font-size:12px; text-shadow:0 1px 2px rgba(0,0,0,.55); padding:0; }
+    .map-num::before { display:none; }
+    #map .leaflet-tile-pane { filter:saturate(.55) brightness(1.04); }
+    .leaflet-popup-content { font-family:inherit; font-size:13px; margin:12px 14px; min-width:210px; }
+    .pop h3 { margin:0 0 6px; font-size:15px; color:var(--navy); }
+    .pop table { font-size:12.5px; } .pop td { padding:3px 4px; border:none; }
+    .pop button { height:32px; margin-top:8px; width:100%; font-size:13px; }
+    tr.click { cursor:pointer; } tr.click:hover td { background:#e9f6ee; }
+    tr.sel td { background:#dff1e6 !important; font-weight:700; }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+    .chips button { height:32px; padding:0 12px; font-size:12.5px; border-radius:999px; }
+    .chips button.sel { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .hm td { text-align:center; min-width:62px; cursor:pointer; font-weight:600; }
+    .hm td.z { color:#b8c5be; cursor:default; font-weight:400; }
+    .hm td:first-child { text-align:left; cursor:default; }
+    .hm td:not(.z):not(:first-child):hover { outline:2px solid var(--accent); outline-offset:-2px; }
     #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
     #drill.on { display:flex; }
     #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
@@ -99,7 +121,7 @@
     .st { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
     .st.Done { background:var(--g-bg); color:var(--green); } .st.Open { background:var(--y-bg); color:var(--amber); } .st.Canceled { background:#eef2f6; color:#64748b; }
     footer { text-align:center; padding:20px; }
-    @media (max-width:1200px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .filters { grid-template-columns:repeat(3,minmax(0,1fr)); } .grid2 { grid-template-columns:1fr; } }
+    @media (max-width:1200px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .filters { grid-template-columns:repeat(3,minmax(0,1fr)); } .grid2, .grid2.dk { grid-template-columns:minmax(0,1fr); } }
     @media (max-width:720px) { .wrap { padding:0 16px; } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .card .val { font-size:22px; } .tickhead input { min-width:0; width:100%; } }
   </style>
 </head>
@@ -130,6 +152,12 @@
 
     <div class="cards" id="cards"></div>
 
+    <section class="panel">
+      <h2>🗺️ Peta Area <span class="muted">ukuran lingkaran = jumlah tiket · warna = % Sukses Rate terhadap target · klik lingkaran untuk detail</span></h2>
+      <div id="map" role="region" aria-label="Peta area"></div>
+      <div class="muted" id="mapNote" style="margin-top:8px"></div>
+    </section>
+
     <div class="grid2">
       <section class="panel">
         <h2>Kinerja per Area <span class="muted">klik judul kolom untuk mengurutkan</span></h2>
@@ -145,6 +173,17 @@
       <h2>Tren Harian <span class="muted">per tanggal tiket open</span></h2>
       <div class="legend"><span><i style="background:var(--green)"></i>Done</span><span><i style="background:var(--amber)"></i>Open</span><span><i style="background:var(--slate)"></i>Canceled</span><span><i style="background:var(--gold);height:3px"></i>% Sukses Rate</span></div>
       <svg id="trend" role="img" aria-label="Grafik tren harian"></svg>
+    </section>
+
+    <section class="panel">
+      <h2>📅 Monitoring Tiket per Kota · 7 Hari Terakhir <span class="muted" id="dkPeriod"></span></h2>
+      <div class="muted" style="margin:-6px 0 14px">Per tanggal tiket open, s.d. hari ini. Tidak mengikuti filter atas (sama seperti sheet DAILY KOTA). Klik baris tanggal untuk rincian kota di tanggal itu; klik baris kota untuk melihat tiketnya.</div>
+      <div class="grid2 dk">
+        <div><h2>Per Tanggal</h2><div class="tbl"><table id="tDay"></table></div></div>
+        <div><h2>Per Kota <span class="muted" id="dkSelLbl"></span></h2><div class="chips" id="dkChips"></div><div class="tbl"><table id="tKota"></table></div></div>
+      </div>
+      <h2 style="margin-top:18px">Matriks Kota × Tanggal <span class="muted">jumlah tiket · klik angka untuk melihat tiketnya</span></h2>
+      <div class="tbl"><table class="hm" id="tHm"></table></div>
     </section>
 
     <section class="panel">
@@ -243,6 +282,7 @@
     ontime:   {lbl:'% Ontime Rate', base: r => r.o != null, ok: r => r.o === 1, yes: () => 'On Time', no: () => 'Telat'},
     sla:      {lbl:'% SLA', base: r => r.st === 'Done', ok: r => r.sla === 1, yes: () => 'Dalam SLA', no: () => 'Lewat SLA'},
     sukses:   {lbl:'% Sukses Rate', base: r => r.st !== 'Canceled', ok: r => r.s === 1, yes: () => 'Sukses', no: () => 'Tidak sukses'},
+    list:     {lbl:'', base: r => true},  // daftar kustom: openList()
   };
   let drill = {key:null, mode:'ok'};  // mode: all | ok | no
 
@@ -263,11 +303,16 @@
     return d.sort ? out.slice().sort(d.sort) : out;
   }
 
-  function openDrill(k) {
-    drill = {key: k, mode: 'ok'};
+  function openList(lbl, rows) {
+    DRILL.list.lbl = lbl;
+    openDrill('list', rows);
+  }
+
+  function openDrill(k, rows = null) {
+    drill = {key: k, mode: 'ok', rows};
     el('mq').value = '';
     el('dlgTitle').textContent = 'Daftar Tiket · ' + DRILL[k].lbl;
-    tickets(filtered(), 'm');
+    tickets(drill.rows || filtered(), 'm');
     el('dlg').showModal();
     el('mtTick').parentElement.scrollTop = 0;
   }
@@ -298,7 +343,7 @@
     ['visit','% Visit','% Visit Rate'], ['ontime','% Ontime','% Ontime Rate'], ['slaR','% SLA','% SLA 24 Jam'],
     ['sukses','% Sukses','% Sukses Rate'], ['agAvg','Rata-rata Aging','Rata-rata Aging Penyelesaian'],
   ];
-  function table(id, groups, sort, firstLabel, total) {
+  function table(id, groups, sort, firstLabel, total, opt = {}) {
     const get = (g, k) => g[k] ?? -Infinity;
     groups.sort((a, b) => sort.k === 'name' ? sort.d * a.name.localeCompare(b.name) : sort.d * (get(a, sort.k) - get(b, sort.k)));
     const cell = (g, [k, , key]) => {
@@ -309,11 +354,89 @@
     };
     const arrow = k => sort.k === k ? (sort.d > 0 ? ' ▲' : ' ▼') : '';
     el(id).innerHTML = `<thead><tr><th class="l">No</th>${COLS.map(([k, l]) => `<th data-k="${k}" class="${k === 'name' ? 'l' : ''}">${k === 'name' ? firstLabel : l}${arrow(k)}</th>`).join('')}</tr></thead>`
-      + `<tbody>${groups.map((g, i) => `<tr><td class="l">${i + 1}</td>${COLS.map(c => cell(g, c)).join('')}</tr>`).join('') || '<tr><td colspan="11" class="l muted">Tidak ada data</td></tr>'}</tbody>`
-      + (total ? `<tfoot><tr><td></td>${COLS.map(c => cell({...total, name:'TOTAL'}, c)).join('')}</tr></tfoot>` : '');
+      + `<tbody>${groups.map((g, i) => `<tr class="${opt.onRow ? 'click' : ''}${opt.sel === g.name ? ' sel' : ''}" data-i="${i}"><td class="l">${i + 1}</td>${COLS.map(c => cell(g, c)).join('')}</tr>`).join('') || '<tr><td colspan="11" class="l muted">Tidak ada data</td></tr>'}</tbody>`
+      + (total ? `<tfoot><tr><td></td>${COLS.map(c => cell({...total, name: opt.totalName || 'TOTAL'}, c)).join('')}</tr></tfoot>` : '');
     el(id).querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
       const k = th.dataset.k; if (sort.k === k) sort.d *= -1; else { sort.k = k; sort.d = k === 'name' ? 1 : -1; } render();
     });
+    if (opt.onRow) el(id).querySelectorAll('tbody tr[data-i]').forEach(tr => {
+      tr.tabIndex = 0;
+      tr.onclick = () => opt.onRow(groups[tr.dataset.i]);
+      tr.onkeydown = e => { if (e.key === 'Enter') opt.onRow(groups[tr.dataset.i]); };
+    });
+  }
+
+  // ---- Peta area. Koordinat pusat kota; area baru tanpa koordinat dicatat di bawah peta.
+  const COORD = {
+    BANDUNG:[-6.9175,107.6191], BLITAR:[-8.0955,112.1609], BOYOLALI:[-7.5317,110.5958], GRESIK:[-7.1567,112.6555],
+    MALANG:[-7.9666,112.6326], PANDEGLANG:[-6.3086,106.1063], PURWOKERTO:[-7.4245,109.2345], SERANG:[-6.1200,106.1503],
+    SIDOARJO:[-7.4478,112.7183], SOLO:[-7.5755,110.8243], SUBANG:[-6.5715,107.7587], SURABAYA:[-7.2575,112.7521],
+    TANGERANG:[-6.1783,106.6319], TEGAL:[-6.8694,109.1402],
+  };
+  let MAP = null, mapLayer = null, mapFitted = false;
+  function map(areas, rows) {
+    if (!window.L) { el('mapNote').textContent = 'Peta tidak dapat dimuat (perlu koneksi internet).'; return; }
+    if (!MAP) {
+      MAP = L.map('map', {scrollWheelZoom:false}).setView([-2.5, 118], 5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAP);
+      mapLayer = L.layerGroup().addTo(MAP);
+    }
+    mapLayer.clearLayers();
+    const max = Math.max(1, ...areas.map(a => a.total)), pts = [], missing = [];
+    const col = {g:'#16a34a', y:'#d97706', r:'#dc2626', '':'#64748b'};
+    for (const a of [...areas].sort((x, y) => y.total - x.total)) {  // besar dulu, kecil di atas
+      const c = COORD[a.name.toUpperCase()];
+      if (!c) { missing.push(a.name); continue; }
+      pts.push(c);
+      const g = grade('% Sukses Rate', a.sukses);
+      const m = L.circleMarker(c, {radius: 7 + 15 * Math.sqrt(a.total / max), color:'#fff', weight:2, fillColor: col[g], fillOpacity:.8}).addTo(mapLayer);
+      m.bindTooltip(`${a.total}`, {permanent:true, direction:'center', className:'map-num'});
+      m.on('mouseover', () => m.setTooltipContent(`${esc(a.name)} · ${a.total}`)).on('mouseout', () => m.setTooltipContent(`${a.total}`));
+      m.bindPopup(`<div class="pop"><h3>📍 ${esc(a.name)}</h3><table>
+        <tr><td>Total tiket</td><td><b>${a.total}</b></td></tr><tr><td>Open / Canceled / Done</td><td>${a.Open || 0} / ${a.Canceled || 0} / ${a.Done || 0}</td></tr>
+        <tr><td>% Visit</td><td class="${grade('% Visit Rate', a.visit)}">${pct(a.visit)}</td></tr><tr><td>% Ontime</td><td class="${grade('% Ontime Rate', a.ontime)}">${pct(a.ontime)}</td></tr>
+        <tr><td>% SLA</td><td class="${grade('% SLA 24 Jam', a.slaR)}">${pct(a.slaR)}</td></tr><tr><td>% Sukses</td><td class="${grade('% Sukses Rate', a.sukses)}">${pct(a.sukses)}</td></tr>
+        <tr><td>Rata-rata aging</td><td>${aging(a.agAvg)}</td></tr></table>
+        <button class="primary" type="button">📋 Lihat tiket</button></div>`);
+      m.on('popupopen', e => e.popup.getElement().querySelector('button').onclick = () => {
+        MAP.closePopup(); openList('Area ' + a.name, rows.filter(r => r.area === a.name)); });
+    }
+    if (pts.length && !mapFitted) { MAP.fitBounds(pts, {padding:[40, 40]}); mapFitted = true; }
+    el('mapNote').textContent = missing.length ? 'Area belum punya koordinat di peta: ' + missing.join(', ') : '';
+  }
+
+  // ---- 7 hari terakhir per kota (logika sheet DAILY KOTA: per tanggal open, s.d. hari ini)
+  const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  let dkSel = null, sortDay = {k:'name', d:-1}, sortKota = {k:'total', d:-1};
+  function daily() {
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d.toLocaleDateString('sv-SE'); });
+    const lbl = d => `${d.slice(8)}/${d.slice(5, 7)} (${HARI[new Date(d + 'T00:00').getDay()]})`;
+    const win = ROWS.filter(r => days.includes(day(r.open)));
+    if (dkSel && !days.includes(dkSel)) dkSel = null;
+    el('dkPeriod').textContent = `${lbl(days[6])} s.d. ${lbl(days[0])}`;
+    const byDay = days.map(d => ({name: d, iso: d, ...stats(win.filter(r => day(r.open) === d))}));
+    table('tDay', byDay, sortDay, 'Tanggal', stats(win), {totalName: 'TOTAL 7 HARI', sel: dkSel,
+      onRow: g => { dkSel = dkSel === g.iso ? null : g.iso; daily(); }});
+    el('tDay').querySelectorAll('tbody tr[data-i]').forEach(tr => tr.cells[1].textContent = lbl(tr.cells[1].textContent));
+    const areas = [...new Set([...Object.keys(COORD), ...ROWS.map(r => r.area)])].filter(Boolean).sort();
+    const sub = dkSel ? win.filter(r => day(r.open) === dkSel) : win;
+    el('dkSelLbl').textContent = dkSel ? lbl(dkSel) : '7 hari';
+    el('dkChips').innerHTML = `<button type="button" data-d="" class="${dkSel ? '' : 'sel'}">7 Hari</button>` + days.map(d => `<button type="button" data-d="${d}" class="${dkSel === d ? 'sel' : ''}">${lbl(d)}</button>`).join('');
+    table('tKota', areas.map(a => ({name: a, ...stats(sub.filter(r => r.area === a))})), sortKota, 'Kota', stats(sub),
+      {totalName: 'TOTAL HARI', onRow: g => openList(`${g.name} · ${dkSel ? lbl(dkSel) : '7 hari terakhir'}`, sub.filter(r => r.area === g.name))});
+    // Matriks kota x tanggal (kiri = terlama)
+    const asc = [...days].reverse();
+    const cnt = (a, d) => win.filter(r => r.area === a && day(r.open) === d).length;
+    const maxC = Math.max(1, ...areas.flatMap(a => asc.map(d => cnt(a, d))));
+    el('tHm').innerHTML = `<thead><tr><th class="l">Kota</th>${asc.map(d => `<th>${lbl(d)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`
+      + areas.map(a => { const tot = win.filter(r => r.area === a).length;
+        return `<tr><td>${esc(a)}</td>` + asc.map(d => { const n = cnt(a, d), t = n / maxC;
+          return n ? `<td data-a="${esc(a)}" data-d="${d}" style="background:rgba(15,122,61,${(.08 + .6 * t).toFixed(2)});color:${t > .55 ? '#fff' : 'var(--navy)'}" title="${esc(a)} · ${lbl(d)}: ${n} tiket">${n}</td>` : '<td class="z">0</td>'; }).join('')
+          + (tot ? `<td data-a="${esc(a)}" data-d="" style="font-weight:800">${tot}</td>` : '<td class="z">0</td>') + '</tr>'; }).join('') + '</tbody>';
+    el('tHm').onclick = e => { const td = e.target.closest('td[data-a]'); if (!td) return;
+      const a = td.dataset.a, d = td.dataset.d;
+      openList(`${a} · ${d ? lbl(d) : '7 hari terakhir'}`, win.filter(r => r.area === a && (!d || day(r.open) === d))); };
   }
 
   function insight(areas) {
@@ -380,12 +503,14 @@
     const rows = filtered(), s = stats(rows);
     cards(s);
     const areas = groupBy(rows, 'area');
-    table('tArea', areas, sortArea, 'Area', s);
+    table('tArea', areas, sortArea, 'Area', s, {onRow: g => openList('Area ' + g.name, rows.filter(r => r.area === g.name))});
+    map(areas, rows);
+    daily();
     insight(areas);
     trend(rows);
     table('tTeam', groupBy(rows, 'team'), sortTeam, 'Team', null);
     tickets(rows);
-    if (el('dlg').open) tickets(rows, 'm');
+    if (el('dlg').open) tickets(drill.rows || rows, 'm');
     const days = rows.map(r => day(r.open)).filter(Boolean).sort();
     el('subtitle').textContent = days.length ? `Periode aktif ${days[0].split('-').reverse().join('/')} s.d. ${days.at(-1).split('-').reverse().join('/')} · ${rows.length.toLocaleString('id-ID')} tiket terfilter` : 'Tidak ada tiket untuk filter ini';
   }
@@ -415,11 +540,12 @@
   el('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDrill(c.dataset.k); });
   el('cards').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrill(c.dataset.k); } });
   el('drill').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
-    drill.mode = m; tickets(filtered(), 'm'); });
-  el('mq').addEventListener('input', () => tickets(filtered(), 'm'));
+    drill.mode = m; tickets(drill.rows || filtered(), 'm'); });
+  el('dkChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dkSel = b.dataset.d || null; daily(); } });
+  el('mq').addEventListener('input', () => tickets(drill.rows || filtered(), 'm'));
   el('dlgClose').onclick = () => el('dlg').close();
   el('dlg').addEventListener('click', e => { if (e.target === el('dlg')) el('dlg').close(); });  // klik di luar kotak
-  el('dlg').addEventListener('close', () => { const k = drill.key; drill.key = null; cards(stats(filtered())); document.querySelector(`.card[data-k="${k}"]`)?.focus(); });
+  el('dlg').addEventListener('close', () => { const k = drill.key; drill.key = null; drill.rows = null; cards(stats(filtered())); document.querySelector(`.card[data-k="${k}"]`)?.focus(); });
   el('fReset').onclick = () => {['fBulan','fArea','fStatus','fKat'].forEach(id => el(id).value = 'Semua'); el('fDari').value = el('fSampai').value = ''; el('q').value = ''; render(); };
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => DATA && trend(filtered()), 150); });
   load();
