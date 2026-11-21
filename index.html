@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>MSMT Monitoring x PT. SAPUTRA GLOBAL NUSANTARA</title>
+  <title>MSMT Monitoring x PT. MEDIA AKSES INDONESIA</title>
   <style>
     :root { --green:#16a34a; --amber:#d97706; --red:#dc2626; --accent:#2563eb; --accent2:#1d4ed8; --slate:#94a3b8;
             --navy:#1f2a44; --ink:#1b2a41; --muted:#64748b; --line:#e2e8f0; --bg:#f4f6fa; --card:#fff;
@@ -21,7 +21,8 @@
     .hd-fg { position:relative; z-index:2; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-top:26px; padding-bottom:26px; }
     .hd-title, .tools { background:rgba(255,255,255,.93); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 8px 24px -14px rgba(15,70,140,.45); }
     .hd-title { padding:14px 20px; display:flex; gap:16px; align-items:center; }
-    .hd-title img { height:40px; width:auto; }
+    .hd-title .brand-icon { height:64px; width:auto; }
+    .hd-title .brand-text { display:block; height:22px; width:auto; margin-bottom:6px; }
     .topbar h1 { font-size:22px; font-weight:800; letter-spacing:-.02em; margin:0 0 4px; color:var(--navy); }
     .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 10px; }
     .live { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:7px 14px; background:#fff; }
@@ -44,7 +45,16 @@
     button:hover { background:#f1f6fb; }
     button.primary { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border:none; }
     .cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
-    .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 2px 12px rgba(30,70,130,.07); min-width:0; border-top:3px solid transparent; }
+    .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 2px 12px rgba(30,70,130,.07); min-width:0; border-top:3px solid transparent; cursor:pointer; position:relative; transition:transform .15s, box-shadow .15s; }
+    .card:hover { transform:translateY(-2px); box-shadow:0 12px 26px -12px rgba(30,70,130,.3); }
+    .card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .card::after { content:"Lihat tiket →"; position:absolute; top:16px; right:16px; font-size:11px; font-weight:600; color:var(--accent); opacity:0; transition:opacity .15s; }
+    .card:hover::after, .card.active::after { opacity:1; }
+    .card.active { box-shadow:0 0 0 2px var(--accent), 0 12px 26px -12px rgba(30,70,130,.3); }
+    #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
+    #drill.on { display:flex; }
+    #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
+    #drill button.sel { background:var(--accent); color:#fff; border-color:var(--accent); }
     .card.g { border-top-color:var(--green); } .card.y { border-top-color:var(--amber); } .card.r { border-top-color:var(--red); } .card.n { border-top-color:var(--accent); }
     .card .lbl { font-size:13px; color:var(--muted); font-weight:600; }
     .card .val { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:8px 0 4px; color:var(--navy); }
@@ -85,8 +95,8 @@
     <div class="hd-orb o1"></div><div class="hd-orb o2"></div><div class="hd-orb o3"></div>
     <div class="wrap hd-fg">
       <div class="hd-title">
-        <img src="assets/logo-sgn.png" alt="PT. Saputra Global Nusantara">
-        <div><h1>Dashboard MSMT Monitoring</h1><div class="muted" id="subtitle">Memuat data…</div></div>
+        <img class="brand-icon" src="assets/logo-mai-icon.png" alt="">
+        <div><img class="brand-text" src="assets/logo-mai-text.png" alt="PT. Media Akses Indonesia — General Contractor &amp; Supplier"><h1>Dashboard MSMT Monitoring</h1><div class="muted" id="subtitle">Memuat data…</div></div>
       </div>
       <div class="tools"><div class="live">Pembaruan otomatis tiap 60 detik</div><span class="live" id="updated">–</span></div>
     </div>
@@ -134,10 +144,11 @@
         <h2 style="margin:0">Daftar Tiket <span class="muted" id="tickCount"></span></h2>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="search" id="q" placeholder="Cari WO ID / team / area…" aria-label="Cari tiket"><button class="primary" id="csvBtn" type="button">Unduh CSV</button></div>
       </div>
+      <div id="drill" role="group" aria-label="Filter KPI"></div>
       <div class="tbl scroll"><table id="tTick"></table></div>
     </section>
   </main>
-  <footer class="muted">PT. Saputra Global Nusantara · sumber: <span id="src">–</span></footer>
+  <footer class="muted">PT. Media Akses Indonesia · sumber: <span id="src">–</span></footer>
 
   <script>
   const el = id => document.getElementById(id);
@@ -196,9 +207,50 @@
     if ([...el(id).options].some(o => o.value === cur)) el(id).value = cur;
   }
 
+  // Drill-down kartu KPI -> daftar tiket. Urutan = urutan kartu. base = basis/penyebut KPI, ok = pembilang.
+  const agTarget = () => DATA.meta.targets['Rata-rata Aging Penyelesaian']?.target ?? 4;
+  const DRILL = {
+    total:    {lbl:'Total Tiket', base: r => true},
+    open:     {lbl:'Tiket Open', base: r => r.st === 'Open'},
+    canceled: {lbl:'Tiket Canceled', base: r => r.st === 'Canceled'},
+    done:     {lbl:'Tiket Done', base: r => r.st === 'Done'},
+    aging:    {lbl:'Aging Penyelesaian', base: r => r.st === 'Done' && r.ag != null, ok: r => r.ag <= agTarget(),
+               yes: () => `≤ ${agTarget()} jam`, no: () => `> ${agTarget()} jam`, sort: (a, b) => b.ag - a.ag},
+    visit:    {lbl:'% Visit Rate', base: r => r.st !== 'Canceled', ok: r => r.v === 1, yes: () => 'Visit', no: () => 'Tidak visit'},
+    ontime:   {lbl:'% Ontime Rate', base: r => r.o != null, ok: r => r.o === 1, yes: () => 'On Time', no: () => 'Telat'},
+    sla:      {lbl:'% SLA', base: r => r.st === 'Done', ok: r => r.sla === 1, yes: () => 'Dalam SLA', no: () => 'Lewat SLA'},
+    sukses:   {lbl:'% Sukses Rate', base: r => r.st !== 'Canceled', ok: r => r.s === 1, yes: () => 'Sukses', no: () => 'Tidak sukses'},
+  };
+  let drill = {key:null, mode:'ok'};  // mode: all | ok | no
+
+  function applyDrill(rows) {
+    const d = DRILL[drill.key];
+    if (!d) { el('drill').className = ''; return rows; }
+    const base = rows.filter(d.base);
+    let out = base;
+    if (d.ok) {
+      const ok = base.filter(d.ok), no = base.filter(r => !d.ok(r));
+      out = {all: base, ok, no}[drill.mode];
+      const b = (m, t, n) => `<button type="button" data-m="${m}" class="${drill.mode === m ? 'sel' : ''}">${t} (${n.toLocaleString('id-ID')})</button>`;
+      el('drill').innerHTML = `<span>Filter KPI: <b>${esc(d.lbl)}</b></span>` + b('ok', d.yes(), ok.length) + b('no', d.no(), no.length) + b('all', 'Semua basis', base.length) + '<button type="button" data-m="x">✕ Hapus</button>';
+    } else {
+      el('drill').innerHTML = `<span>Filter KPI: <b>${esc(d.lbl)}</b> (${base.length.toLocaleString('id-ID')} tiket)</span><button type="button" data-m="x">✕ Hapus</button>`;
+    }
+    el('drill').className = 'on';
+    return d.sort ? out.slice().sort(d.sort) : out;
+  }
+
+  function openDrill(k) {
+    drill = {key: drill.key === k ? null : k, mode: 'ok'};
+    render();
+    if (drill.key) el('drill').closest('.panel').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
   function cards(s) {
     const T = s.total || 1;
-    const c = (lbl, val, sub, g = 'n', sm = false) => `<div class="card ${g}"><div class="lbl">${lbl}</div><div class="val${sm ? ' sm' : ''}">${val}</div><div class="sub">${sub}</div></div>`;
+    const keys = Object.keys(DRILL); let i = 0;
+    const c = (lbl, val, sub, g = 'n', sm = false) => { const k = keys[i++];
+      return `<div class="card ${g}${drill.key === k ? ' active' : ''}" data-k="${k}" role="button" tabindex="0" aria-label="${lbl}: tampilkan daftar tiket"><div class="lbl">${lbl}</div><div class="val${sm ? ' sm' : ''}">${val}</div><div class="sub">${sub}</div></div>`; };
     const tgt = (key, sign) => { const t = DATA.meta.targets[key]; return t ? `target ${sign} ${key.includes('Aging') ? t.target + ' jam' : pct(t.target)}` : ''; };
     const lab = g => g ? `<span class="pill ${g}">${{g:'Tercapai',y:'Waspada',r:'Di bawah'}[g]}</span>` : '';
     const gO = grade('% Open', s.Open/T), gC = grade('% Canceled', s.Canceled/T), gA = grade('Rata-rata Aging Penyelesaian', s.agAvg);
@@ -281,8 +333,8 @@
 
   function tickets(rows) {
     const q = el('q').value.trim().toLowerCase();
-    const list = (q ? rows.filter(r => `${r.id} ${r.team} ${r.area} ${r.ci}`.toLowerCase().includes(q)) : rows)
-      .slice().sort((a, b) => (b.open || '').localeCompare(a.open || ''));
+    const list = applyDrill((q ? rows.filter(r => `${r.id} ${r.team} ${r.area} ${r.ci}`.toLowerCase().includes(q)) : rows)
+      .slice().sort((a, b) => (b.open || '').localeCompare(a.open || '')));
     const LIMIT = 500;
     el('tickCount').textContent = `${list.length.toLocaleString('id-ID')} tiket` + (list.length > LIMIT ? ` · tampil ${LIMIT} terbaru, CSV berisi semua` : '');
     const yn = v => v == null ? '–' : v ? '✔' : '✘';
@@ -332,7 +384,11 @@
 
   ['fBulan','fDari','fSampai','fArea','fStatus','fKat'].forEach(id => el(id).addEventListener('change', render));
   el('q').addEventListener('input', () => tickets(filtered()));
-  el('fReset').onclick = () => { ['fBulan','fArea','fStatus','fKat'].forEach(id => el(id).value = 'Semua'); el('fDari').value = el('fSampai').value = ''; el('q').value = ''; render(); };
+  el('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDrill(c.dataset.k); });
+  el('cards').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrill(c.dataset.k); } });
+  el('drill').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
+    if (m === 'x') drill.key = null; else drill.mode = m; render(); });
+  el('fReset').onclick = () => { drill.key = null;['fBulan','fArea','fStatus','fKat'].forEach(id => el(id).value = 'Semua'); el('fDari').value = el('fSampai').value = ''; el('q').value = ''; render(); };
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => DATA && trend(filtered()), 150); });
   load();
   setInterval(load, 60000);
