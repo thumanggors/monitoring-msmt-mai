@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>MSMT Monitoring x PT. SAPUTRA GLOBAL NUSANTARA</title>
+  <style>
+    :root { --green:#16a34a; --amber:#d97706; --red:#dc2626; --accent:#2563eb; --accent2:#1d4ed8; --slate:#94a3b8;
+            --navy:#1f2a44; --ink:#1b2a41; --muted:#64748b; --line:#e2e8f0; --bg:#f4f6fa; --card:#fff;
+            --g-bg:#e3f6ee; --y-bg:#fff3dc; --r-bg:#fde9ea; --n-bg:#e6effd; }
+    * { box-sizing:border-box; }
+    body { font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif; margin:0; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+    .wrap { max-width:1900px; margin:0 auto; padding:0 32px; }
+    .topbar { position:relative; overflow:hidden; border-radius:0 0 22px 22px; box-shadow:0 14px 34px -20px rgba(15,70,140,.5);
+              background:linear-gradient(120deg,#e6f2ff,#cfe5fa,#e9f3ff,#c9e1f8); background-size:300% 300%; animation:hdShift 16s ease-in-out infinite; }
+    .hd-orb { position:absolute; border-radius:50%; filter:blur(38px); opacity:.5; animation:hdFloat 14s ease-in-out infinite alternate; pointer-events:none; }
+    .hd-orb.o1 { width:260px; height:260px; left:6%; top:-90px; background:#4cb2ef; }
+    .hd-orb.o2 { width:300px; height:300px; left:46%; bottom:-150px; background:#7f8cf0; animation-duration:18s; }
+    .hd-orb.o3 { width:220px; height:220px; right:4%; top:-70px; background:#3bd1c0; animation-duration:16s; }
+    .hd-fg { position:relative; z-index:2; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-top:26px; padding-bottom:26px; }
+    .hd-title, .tools { background:rgba(255,255,255,.93); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 8px 24px -14px rgba(15,70,140,.45); }
+    .hd-title { padding:14px 20px; display:flex; gap:16px; align-items:center; }
+    .hd-title img { height:40px; width:auto; }
+    .topbar h1 { font-size:22px; font-weight:800; letter-spacing:-.02em; margin:0 0 4px; color:var(--navy); }
+    .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 10px; }
+    .live { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:7px 14px; background:#fff; }
+    .live::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c08a; margin-right:8px; box-shadow:0 0 0 4px rgba(34,192,138,.18); }
+    @keyframes hdShift { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+    @keyframes hdFloat { from { transform:translate(0,0) scale(1); } to { transform:translate(70px,34px) scale(1.18); } }
+    @media (prefers-reduced-motion: reduce) { .topbar, .hd-orb { animation:none !important; } }
+    main.wrap { padding-bottom:40px; }
+    h2 { font-size:15px; font-weight:700; margin:0 0 14px; color:var(--navy); display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    h2 .muted { font-weight:500; }
+    .muted { color:var(--muted); font-size:13px; }
+    .panel { background:var(--card); border-radius:12px; padding:20px; margin-bottom:18px; box-shadow:0 2px 12px rgba(30,70,130,.07); min-width:0; }
+    .alert { display:none; background:var(--r-bg); color:var(--red); padding:12px 14px; border-radius:10px; margin:12px 0; border:1px solid #f8c9cb; }
+    .filters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) auto; gap:14px; align-items:end; margin:20px 0 22px; }
+    .filters label { position:relative; display:block; }
+    .filters label span { position:absolute; top:-8px; left:10px; padding:0 5px; background:var(--bg); font-size:11px; font-weight:600; color:var(--muted); }
+    .filters select, .filters input { width:100%; height:44px; padding:0 12px; font:inherit; font-size:14px; border:1px solid #d9e1ec; border-radius:8px; background:#fff; color:var(--ink); }
+    .filters select:focus, .filters input:focus, button:focus-visible { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.18); }
+    button { height:44px; padding:0 18px; font:inherit; font-size:14px; font-weight:600; border:1px solid #d9e1ec; border-radius:8px; background:#fff; cursor:pointer; color:var(--ink); }
+    button:hover { background:#f1f6fb; }
+    button.primary { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border:none; }
+    .cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+    .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 2px 12px rgba(30,70,130,.07); min-width:0; border-top:3px solid transparent; }
+    .card.g { border-top-color:var(--green); } .card.y { border-top-color:var(--amber); } .card.r { border-top-color:var(--red); } .card.n { border-top-color:var(--accent); }
+    .card .lbl { font-size:13px; color:var(--muted); font-weight:600; }
+    .card .val { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:8px 0 4px; color:var(--navy); }
+    .card .val.sm { font-size:20px; }
+    .card .sub { font-size:12px; color:var(--muted); }
+    .pill { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; margin-right:4px; }
+    .pill.g { background:var(--g-bg); color:var(--green); } .pill.y { background:var(--y-bg); color:var(--amber); } .pill.r { background:var(--r-bg); color:var(--red); }
+    .grid2 { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:18px; }
+    .tbl { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+    th { font-size:12px; color:var(--muted); font-weight:700; background:#f8fafc; position:sticky; top:0; cursor:pointer; user-select:none; }
+    th:first-child, td:first-child, th.l, td.l { text-align:left; }
+    tbody tr:hover { background:#f8fbff; }
+    tfoot td { font-weight:800; color:var(--navy); background:#f8fafc; }
+    td.g { color:var(--green); font-weight:700; } td.y { color:var(--amber); font-weight:700; } td.r { color:var(--red); font-weight:700; }
+    .scroll { max-height:520px; overflow:auto; }
+    .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin-bottom:8px; flex-wrap:wrap; }
+    .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+    #trend { width:100%; height:300px; display:block; }
+    #trend text { font-size:11px; fill:var(--muted); }
+    .insight { list-style:none; padding:0; margin:0; }
+    .insight li { padding:10px 12px; border-radius:8px; background:#f8fafc; margin-bottom:8px; font-size:13.5px; }
+    .insight b { color:var(--navy); }
+    .bar { position:relative; height:8px; border-radius:4px; background:#edf2f8; min-width:80px; }
+    .bar > span { position:absolute; inset:0 auto 0 0; border-radius:4px; }
+    .tickhead { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .tickhead input { height:40px; padding:0 12px; border:1px solid #d9e1ec; border-radius:8px; font:inherit; min-width:240px; }
+    .st { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+    .st.Done { background:var(--g-bg); color:var(--green); } .st.Open { background:var(--y-bg); color:var(--amber); } .st.Canceled { background:#eef2f6; color:#64748b; }
+    footer { text-align:center; padding:20px; }
+    @media (max-width:1200px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .filters { grid-template-columns:repeat(3,minmax(0,1fr)); } .grid2 { grid-template-columns:1fr; } }
+    @media (max-width:720px) { .wrap { padding:0 16px; } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .card .val { font-size:22px; } .tickhead input { min-width:0; width:100%; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="hd-orb o1"></div><div class="hd-orb o2"></div><div class="hd-orb o3"></div>
+    <div class="wrap hd-fg">
+      <div class="hd-title">
+        <img src="assets/logo-sgn.png" alt="PT. Saputra Global Nusantara">
+        <div><h1>Dashboard MSMT Monitoring</h1><div class="muted" id="subtitle">Memuat data…</div></div>
+      </div>
+      <div class="tools"><div class="live">Pembaruan otomatis tiap 60 detik</div><span class="live" id="updated">–</span></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="alert" id="alert"></div>
+
+    <div class="filters">
+      <label><span>Bulan</span><select id="fBulan"></select></label>
+      <label><span>Tanggal Dari</span><input type="date" id="fDari"></label>
+      <label><span>Tanggal Sampai</span><input type="date" id="fSampai"></label>
+      <label><span>Area</span><select id="fArea"></select></label>
+      <label><span>Status</span><select id="fStatus"><option>Semua</option><option>Open</option><option>Canceled</option><option>Done</option></select></label>
+      <label><span>Kategori</span><select id="fKat"></select></label>
+      <button id="fReset" type="button">Reset</button>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="grid2">
+      <section class="panel">
+        <h2>Kinerja per Area <span class="muted">klik judul kolom untuk mengurutkan</span></h2>
+        <div class="tbl"><table id="tArea"></table></div>
+      </section>
+      <section class="panel">
+        <h2>Insight Otomatis <span class="muted">mengikuti filter</span></h2>
+        <ul class="insight" id="insight"></ul>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>Tren Harian <span class="muted">per tanggal tiket open</span></h2>
+      <div class="legend"><span><i style="background:var(--green)"></i>Done</span><span><i style="background:var(--amber)"></i>Open</span><span><i style="background:var(--slate)"></i>Canceled</span><span><i style="background:var(--accent);height:3px"></i>% Sukses Rate</span></div>
+      <svg id="trend" role="img" aria-label="Grafik tren harian"></svg>
+    </section>
+
+    <section class="panel">
+      <h2>Kinerja per Team</h2>
+      <div class="tbl scroll"><table id="tTeam"></table></div>
+    </section>
+
+    <section class="panel">
+      <div class="tickhead">
+        <h2 style="margin:0">Daftar Tiket <span class="muted" id="tickCount"></span></h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="search" id="q" placeholder="Cari WO ID / team / area…" aria-label="Cari tiket"><button class="primary" id="csvBtn" type="button">Unduh CSV</button></div>
+      </div>
+      <div class="tbl scroll"><table id="tTick"></table></div>
+    </section>
+  </main>
+  <footer class="muted">PT. Saputra Global Nusantara · sumber: <span id="src">–</span></footer>
+
+  <script>
+  const el = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  let DATA = null, ROWS = [], sortArea = {k:'total', d:-1}, sortTeam = {k:'total', d:-1};
+
+  const pct = v => v == null ? '–' : (v*100).toFixed(1).replace('.0','') + '%';
+  const aging = h => { if (h == null) return '–'; const m = Math.round(h*60); return `${Math.floor(m/1440)} Hari ${String(Math.floor(m%1440/60)).padStart(2,'0')} Jam ${String(m%60).padStart(2,'0')} Menit`; };
+  const fmtDT = s => s ? s.replace('T',' ') : '–';
+  const day = s => s ? s.slice(0,10) : '';
+
+  // Warna status terhadap target sheet REFRENSI: g / y / r
+  function grade(key, v) {
+    const t = DATA.meta.targets[key]; if (!t || v == null) return '';
+    const up = key.startsWith('% ') && !['% Open','% Canceled'].includes(key);
+    if (up) return v >= t.target ? 'g' : v >= t.warn ? 'y' : 'r';
+    return v <= t.target ? 'g' : v <= t.warn ? 'y' : 'r';
+  }
+
+  // Rumus sama dengan sheet DASHBOARD/CALC
+  function stats(rows) {
+    const s = {total:rows.length, Open:0, Canceled:0, Done:0, v:0, o:0, oN:0, sla:0, s:0, ag:0, agN:0};
+    for (const r of rows) {
+      s[r.st] = (s[r.st]||0) + 1;
+      if (r.st !== 'Canceled') { s.v += r.v||0; s.s += r.s||0; }
+      if (r.o != null) { s.o += r.o; s.oN++; }
+      if (r.st === 'Done') { s.sla += r.sla||0; if (r.ag != null) { s.ag += r.ag; s.agN++; } }
+    }
+    const nc = s.total - s.Canceled;
+    s.visit = nc ? s.v/nc : null; s.sukses = nc ? s.s/nc : null;
+    s.ontime = s.oN ? s.o/s.oN : null; s.slaR = s.Done ? s.sla/s.Done : null;
+    s.agAvg = s.agN ? s.ag/s.agN : null;
+    return s;
+  }
+
+  function groupBy(rows, key) {
+    const m = new Map();
+    for (const r of rows) { const k = r[key] || '(kosong)'; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    return [...m].map(([name, rs]) => ({name, ...stats(rs)}));
+  }
+
+  function filtered() {
+    const b = el('fBulan').value, d1 = el('fDari').value, d2 = el('fSampai').value,
+          a = el('fArea').value, st = el('fStatus').value, k = el('fKat').value;
+    return ROWS.filter(r => {
+      const d = day(r.open);
+      return (b === 'Semua' || d.slice(0,7) === b) && (!d1 || d >= d1) && (!d2 || d <= d2)
+        && (a === 'Semua' || r.area === a) && (st === 'Semua' || r.st === st) && (k === 'Semua' || r.kat === k);
+    });
+  }
+
+  function fillSelect(id, values, label = v => v) {
+    const cur = el(id).value;
+    el(id).innerHTML = '<option value="Semua">Semua</option>' + values.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
+    if ([...el(id).options].some(o => o.value === cur)) el(id).value = cur;
+  }
+
+  function cards(s) {
+    const T = s.total || 1;
+    const c = (lbl, val, sub, g = 'n', sm = false) => `<div class="card ${g}"><div class="lbl">${lbl}</div><div class="val${sm ? ' sm' : ''}">${val}</div><div class="sub">${sub}</div></div>`;
+    const tgt = (key, sign) => { const t = DATA.meta.targets[key]; return t ? `target ${sign} ${key.includes('Aging') ? t.target + ' jam' : pct(t.target)}` : ''; };
+    const lab = g => g ? `<span class="pill ${g}">${{g:'Tercapai',y:'Waspada',r:'Di bawah'}[g]}</span>` : '';
+    const gO = grade('% Open', s.Open/T), gC = grade('% Canceled', s.Canceled/T), gA = grade('Rata-rata Aging Penyelesaian', s.agAvg);
+    const kpi = (lbl, key, v) => { const g = grade(key, v); return c(lbl, pct(v), lab(g) + tgt(key, '≥'), g || 'n'); };
+    el('cards').innerHTML =
+      c('Total Tiket', s.total.toLocaleString('id-ID'), 'Semua status, termasuk Canceled') +
+      c('Tiket Open', s.Open, `${pct(s.Open/T)} dari total · ${tgt('% Open','≤')}`, gO || 'n') +
+      c('Tiket Canceled', s.Canceled, `${pct(s.Canceled/T)} dari total · ${tgt('% Canceled','≤')}`, gC || 'n') +
+      c('Tiket Done', s.Done, `${pct(s.Done/T)} dari total`, 'g') +
+      c('Rata-rata Aging Penyelesaian', aging(s.agAvg), lab(gA) + tgt('Rata-rata Aging Penyelesaian','≤'), gA || 'n', true) +
+      kpi('% Visit Rate', '% Visit Rate', s.visit) +
+      kpi('% Ontime Rate', '% Ontime Rate', s.ontime) +
+      kpi(`% SLA ${DATA.meta.sla_jam} Jam`, '% SLA 24 Jam', s.slaR) +
+      kpi('% Sukses Rate', '% Sukses Rate', s.sukses);
+  }
+
+  const COLS = [
+    ['name','Nama','l'], ['total','Total'], ['Open','Open'], ['Canceled','Canceled'], ['Done','Done'],
+    ['visit','% Visit','% Visit Rate'], ['ontime','% Ontime','% Ontime Rate'], ['slaR','% SLA','% SLA 24 Jam'],
+    ['sukses','% Sukses','% Sukses Rate'], ['agAvg','Rata-rata Aging','Rata-rata Aging Penyelesaian'],
+  ];
+  function table(id, groups, sort, firstLabel, total) {
+    const get = (g, k) => g[k] ?? -Infinity;
+    groups.sort((a, b) => sort.k === 'name' ? sort.d * a.name.localeCompare(b.name) : sort.d * (get(a, sort.k) - get(b, sort.k)));
+    const cell = (g, [k, , key]) => {
+      if (k === 'name') return `<td class="l">${esc(g.name)}</td>`;
+      if (k === 'agAvg') return `<td class="${grade(key, g[k])}">${aging(g[k])}</td>`;
+      if (key) return `<td class="${grade(key, g[k])}">${pct(g[k])}</td>`;
+      return `<td>${g[k] ?? 0}</td>`;
+    };
+    const arrow = k => sort.k === k ? (sort.d > 0 ? ' ▲' : ' ▼') : '';
+    el(id).innerHTML = `<thead><tr><th class="l">No</th>${COLS.map(([k, l]) => `<th data-k="${k}" class="${k === 'name' ? 'l' : ''}">${k === 'name' ? firstLabel : l}${arrow(k)}</th>`).join('')}</tr></thead>`
+      + `<tbody>${groups.map((g, i) => `<tr><td class="l">${i + 1}</td>${COLS.map(c => cell(g, c)).join('')}</tr>`).join('') || '<tr><td colspan="11" class="l muted">Tidak ada data</td></tr>'}</tbody>`
+      + (total ? `<tfoot><tr><td></td>${COLS.map(c => cell({...total, name:'TOTAL'}, c)).join('')}</tr></tfoot>` : '');
+    el(id).querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
+      const k = th.dataset.k; if (sort.k === k) sort.d *= -1; else { sort.k = k; sort.d = k === 'name' ? 1 : -1; } render();
+    });
+  }
+
+  function insight(areas) {
+    const done = areas.filter(a => a.total - a.Canceled > 0);
+    const min = (arr, k) => arr.filter(a => a[k] != null).sort((a, b) => a[k] - b[k])[0];
+    const max = (arr, k) => arr.filter(a => a[k] != null && a[k] > 0).sort((a, b) => b[k] - a[k])[0];
+    const items = [];
+    let x;
+    if ((x = min(done, 'sukses'))) items.push(`▼ Sukses Rate terendah: <b>${esc(x.name)}</b> (${pct(x.sukses)})`);
+    if ((x = min(done, 'ontime'))) items.push(`▼ Ontime Rate terendah: <b>${esc(x.name)}</b> (${pct(x.ontime)})`);
+    if ((x = min(done, 'visit'))) items.push(`▼ Visit Rate terendah: <b>${esc(x.name)}</b> (${pct(x.visit)})`);
+    if ((x = max(areas, 'Canceled'))) items.push(`● Canceled terbanyak: <b>${esc(x.name)}</b> (${x.Canceled} tiket)`);
+    if ((x = max(areas, 'Open'))) items.push(`● Open terbanyak: <b>${esc(x.name)}</b> (${x.Open} tiket)`);
+    if ((x = max(areas, 'agAvg'))) items.push(`● Aging tertinggi: <b>${esc(x.name)}</b> (${aging(x.agAvg)})`);
+    if ((x = max(areas, 'sukses'))) items.push(`▲ Sukses Rate tertinggi: <b>${esc(x.name)}</b> (${pct(x.sukses)})`);
+    el('insight').innerHTML = items.map(i => `<li>${i}</li>`).join('') || '<li class="muted">Tidak ada data</li>';
+  }
+
+  function trend(rows) {
+    const svg = el('trend'), W = svg.clientWidth || 900, H = 300, P = {l:40, r:40, t:14, b:44};
+    const days = groupBy(rows.map(r => ({...r, d: day(r.open)})), 'd').sort((a, b) => a.name.localeCompare(b.name));
+    if (!days.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">Tidak ada data</text>`; return; }
+    const maxV = Math.max(...days.map(d => d.total)), iw = W - P.l - P.r, ih = H - P.t - P.b, bw = iw / days.length;
+    const y = v => P.t + ih - v / maxV * ih, yp = v => P.t + ih - v * ih;
+    let out = '';
+    for (let i = 0; i <= 4; i++) { const v = Math.round(maxV * i / 4), yy = y(v);
+      out += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="#e2e8f0"/><text x="${P.l - 6}" y="${yy + 4}" text-anchor="end">${v}</text><text x="${W - P.r + 6}" y="${yp(i/4) + 4}">${i*25}%</text>`; }
+    const every = Math.ceil(days.length / Math.max(1, Math.floor(iw / 46)));
+    let line = '';
+    days.forEach((d, i) => {
+      const x = P.l + i * bw + bw * .15, w = bw * .7; let base = 0;
+      for (const [k, c] of [['Done','var(--green)'],['Open','var(--amber)'],['Canceled','var(--slate)']]) {
+        const v = d[k] || 0; if (!v) continue;
+        out += `<rect x="${x}" y="${y(base + v)}" width="${w}" height="${y(base) - y(base + v)}" fill="${c}" rx="2"><title>${d.name} · ${k}: ${v}</title></rect>`; base += v;
+      }
+      if (i % every === 0) { const [, m, dd] = d.name.split('-'); out += `<text x="${x + w/2}" y="${H - P.b + 16}" text-anchor="middle">${dd}/${m}</text>`; }
+      if (d.sukses != null) line += `${line ? 'L' : 'M'}${x + w/2},${yp(d.sukses)}`;
+    });
+    if (line) out += `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+    days.forEach((d, i) => { if (d.sukses != null) out += `<circle cx="${P.l + i*bw + bw/2}" cy="${yp(d.sukses)}" r="3" fill="var(--accent)"><title>${d.name} · Sukses ${pct(d.sukses)}</title></circle>`; });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
+  }
+
+  function tickets(rows) {
+    const q = el('q').value.trim().toLowerCase();
+    const list = (q ? rows.filter(r => `${r.id} ${r.team} ${r.area} ${r.ci}`.toLowerCase().includes(q)) : rows)
+      .slice().sort((a, b) => (b.open || '').localeCompare(a.open || ''));
+    const LIMIT = 500;
+    el('tickCount').textContent = `${list.length.toLocaleString('id-ID')} tiket` + (list.length > LIMIT ? ` · tampil ${LIMIT} terbaru, CSV berisi semua` : '');
+    const yn = v => v == null ? '–' : v ? '✔' : '✘';
+    el('tTick').innerHTML = `<thead><tr><th class="l">WO ID</th><th class="l">Area</th><th class="l">Status</th><th class="l">Check In</th><th class="l">Open</th><th class="l">Pickup</th><th class="l">Selesai</th><th>Aging</th><th>Visit</th><th>Ontime</th><th>SLA</th><th>Sukses</th><th class="l">Team</th></tr></thead><tbody>`
+      + list.slice(0, LIMIT).map(r => `<tr><td class="l">${esc(r.id)}</td><td class="l">${esc(r.area)}</td><td class="l"><span class="st ${esc(r.st)}">${esc(r.st)}</span></td><td class="l">${esc(r.ci)}</td><td class="l">${fmtDT(r.open)}</td><td class="l">${fmtDT(r.pickup)}</td><td class="l">${fmtDT(r.done)}</td><td>${r.st === 'Done' ? aging(r.ag) : '–'}</td><td>${yn(r.v)}</td><td>${yn(r.o)}</td><td>${yn(r.sla)}</td><td>${yn(r.s)}</td><td class="l">${esc(r.team)}</td></tr>`).join('') + '</tbody>';
+    el('csvBtn').onclick = () => {
+      const head = ['WO ID','Area','Status','Status Check In','Kategori','Tgl Open','Tgl Pickup','Tgl Selesai','Aging (Jam)','Visit','Ontime','SLA','Sukses','Team'];
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [head, ...list.map(r => [r.id, r.area, r.st, r.ci, r.kat, fmtDT(r.open), fmtDT(r.pickup), fmtDT(r.done), r.ag ?? '', r.v ?? '', r.o ?? '', r.sla ?? '', r.s ?? '', r.team])].map(a => a.map(q).join(';')).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type:'text/csv'}));
+      a.download = `tiket-msmt-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    };
+  }
+
+  function render() {
+    const rows = filtered(), s = stats(rows);
+    cards(s);
+    const areas = groupBy(rows, 'area');
+    table('tArea', areas, sortArea, 'Area', s);
+    insight(areas);
+    trend(rows);
+    table('tTeam', groupBy(rows, 'team'), sortTeam, 'Team', null);
+    tickets(rows);
+    const days = rows.map(r => day(r.open)).filter(Boolean).sort();
+    el('subtitle').textContent = days.length ? `Periode aktif ${days[0].split('-').reverse().join('/')} s.d. ${days.at(-1).split('-').reverse().join('/')} · ${rows.length.toLocaleString('id-ID')} tiket terfilter` : 'Tidak ada tiket untuk filter ini';
+  }
+
+  async function load() {
+    try {
+      const res = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      DATA = await res.json(); ROWS = DATA.rows;
+      el('alert').style.display = 'none';
+    } catch (e) {
+      el('alert').textContent = 'Gagal memuat data.json (' + e.message + '). Buka lewat GitHub Pages atau server lokal, bukan file://.';
+      el('alert').style.display = 'block';
+      if (!DATA) return;
+    }
+    const uniq = k => [...new Set(ROWS.map(r => r[k]).filter(Boolean))].sort();
+    fillSelect('fBulan', [...new Set(ROWS.map(r => day(r.open).slice(0,7)).filter(Boolean))].sort(), v => `${BULAN[+v.slice(5) - 1]} ${v.slice(0,4)}`);
+    fillSelect('fArea', uniq('area'));
+    fillSelect('fKat', uniq('kat'));
+    el('updated').textContent = 'Data: ' + new Date(DATA.meta.updated).toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'});
+    el('src').textContent = DATA.meta.source;
+    render();
+  }
+
+  ['fBulan','fDari','fSampai','fArea','fStatus','fKat'].forEach(id => el(id).addEventListener('change', render));
+  el('q').addEventListener('input', () => tickets(filtered()));
+  el('fReset').onclick = () => { ['fBulan','fArea','fStatus','fKat'].forEach(id => el(id).value = 'Semua'); el('fDari').value = el('fSampai').value = ''; el('q').value = ''; render(); };
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => DATA && trend(filtered()), 150); });
+  load();
+  setInterval(load, 60000);
+  </script>
+</body>
+</html>

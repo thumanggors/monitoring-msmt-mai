@@ -1,0 +1,6 @@
+sync.log
+*.xlsx
+*.xlsm
+~$*
+__pycache__/
+.claude/
