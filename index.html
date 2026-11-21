@@ -51,9 +51,19 @@
     .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 2px 12px rgba(10,74,53,.07); min-width:0; border-top:3px solid transparent; cursor:pointer; position:relative; transition:transform .15s, box-shadow .15s; }
     .card:hover { transform:translateY(-2px); box-shadow:0 12px 26px -12px rgba(10,74,53,.3); }
     .card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    .card::after { content:"Lihat tiket →"; position:absolute; top:16px; right:16px; font-size:11px; font-weight:600; color:var(--accent); opacity:0; transition:opacity .15s; }
-    .card:hover::after, .card.active::after { opacity:1; }
+    .card .go { display:inline-flex; align-items:center; gap:6px; margin-top:12px; padding:5px 12px 5px 10px; border-radius:999px; font-size:12px; font-weight:700;
+                color:var(--accent2); background:var(--n-bg); border:1px solid #c5e3cf; transition:background .15s, color .15s; }
+    .card .go .ic { font-size:14px; line-height:1; }
+    .card:hover .go, .card.active .go, .card:focus-visible .go { background:linear-gradient(135deg,#14924a,#0a4a35); color:#fff; border-color:transparent; }
     .card.active { box-shadow:0 0 0 2px var(--accent), 0 12px 26px -12px rgba(10,74,53,.3); }
+    dialog#dlg { width:min(1500px,calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:0; border:none; border-radius:16px; box-shadow:0 30px 80px -20px rgba(10,74,53,.55); color:var(--ink); }
+    dialog#dlg[open] { display:flex; flex-direction:column; }
+    dialog#dlg::backdrop { background:rgba(10,40,30,.45); backdrop-filter:blur(3px); }
+    .dlg-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 20px; background:linear-gradient(120deg,#e9f6ee,#d6ecdd); border-bottom:3px solid var(--accent2); }
+    .dlg-head h2 { margin:0; font-size:17px; }
+    .dlg-close { height:36px; width:36px; padding:0; border-radius:50%; font-size:18px; line-height:1; }
+    .dlg-body { padding:16px 20px 20px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+    .dlg-body .scroll { max-height:none; flex:1; min-height:0; }
     #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
     #drill.on { display:flex; }
     #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
@@ -147,10 +157,20 @@
         <h2 style="margin:0">Daftar Tiket <span class="muted" id="tickCount"></span></h2>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="search" id="q" placeholder="Cari WO ID / team / area…" aria-label="Cari tiket"><button class="primary" id="csvBtn" type="button">Unduh CSV</button></div>
       </div>
-      <div id="drill" role="group" aria-label="Filter KPI"></div>
       <div class="tbl scroll"><table id="tTick"></table></div>
     </section>
   </main>
+  <dialog id="dlg" aria-labelledby="dlgTitle">
+    <div class="dlg-head"><h2 id="dlgTitle">Daftar Tiket</h2><button class="dlg-close" id="dlgClose" type="button" aria-label="Tutup">✕</button></div>
+    <div class="dlg-body">
+      <div id="drill" role="group" aria-label="Filter KPI"></div>
+      <div class="tickhead">
+        <span class="muted" id="mtickCount"></span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="search" id="mq" placeholder="Cari WO ID / team / area…" aria-label="Cari tiket di pop-up"><button class="primary" id="mcsvBtn" type="button">Unduh CSV</button></div>
+      </div>
+      <div class="tbl scroll"><table id="mtTick"></table></div>
+    </div>
+  </dialog>
   <footer class="muted">PT. Media Akses Indonesia · sumber: <span id="src">–</span></footer>
 
   <script>
@@ -235,25 +255,28 @@
       const ok = base.filter(d.ok), no = base.filter(r => !d.ok(r));
       out = {all: base, ok, no}[drill.mode];
       const b = (m, t, n) => `<button type="button" data-m="${m}" class="${drill.mode === m ? 'sel' : ''}">${t} (${n.toLocaleString('id-ID')})</button>`;
-      el('drill').innerHTML = `<span>Filter KPI: <b>${esc(d.lbl)}</b></span>` + b('ok', d.yes(), ok.length) + b('no', d.no(), no.length) + b('all', 'Semua basis', base.length) + '<button type="button" data-m="x">✕ Hapus</button>';
+      el('drill').innerHTML = `<span>Filter KPI: <b>${esc(d.lbl)}</b></span>` + b('ok', d.yes(), ok.length) + b('no', d.no(), no.length) + b('all', 'Semua basis', base.length);
     } else {
-      el('drill').innerHTML = `<span>Filter KPI: <b>${esc(d.lbl)}</b> (${base.length.toLocaleString('id-ID')} tiket)</span><button type="button" data-m="x">✕ Hapus</button>`;
+      el('drill').innerHTML = `<span>Filter KPI: <b>${esc(d.lbl)}</b> (${base.length.toLocaleString('id-ID')} tiket)</span>`;
     }
     el('drill').className = 'on';
     return d.sort ? out.slice().sort(d.sort) : out;
   }
 
   function openDrill(k) {
-    drill = {key: drill.key === k ? null : k, mode: 'ok'};
-    render();
-    if (drill.key) el('drill').closest('.panel').scrollIntoView({behavior:'smooth', block:'start'});
+    drill = {key: k, mode: 'ok'};
+    el('mq').value = '';
+    el('dlgTitle').textContent = 'Daftar Tiket · ' + DRILL[k].lbl;
+    tickets(filtered(), 'm');
+    el('dlg').showModal();
+    el('mtTick').parentElement.scrollTop = 0;
   }
 
   function cards(s) {
     const T = s.total || 1;
     const keys = Object.keys(DRILL); let i = 0;
     const c = (lbl, val, sub, g = 'n', sm = false) => { const k = keys[i++];
-      return `<div class="card ${g}${drill.key === k ? ' active' : ''}" data-k="${k}" role="button" tabindex="0" aria-label="${lbl}: tampilkan daftar tiket"><div class="lbl">${lbl}</div><div class="val${sm ? ' sm' : ''}">${val}</div><div class="sub">${sub}</div></div>`; };
+      return `<div class="card ${g}${drill.key === k ? ' active' : ''}" data-k="${k}" role="button" tabindex="0" aria-label="${lbl}: tampilkan daftar tiket"><div class="lbl">${lbl}</div><div class="val${sm ? ' sm' : ''}">${val}</div><div class="sub">${sub}</div><span class="go" aria-hidden="true"><span class="ic">📋</span>Lihat tiket ›</span></div>`; };
     const tgt = (key, sign) => { const t = DATA.meta.targets[key]; return t ? `target ${sign} ${key.includes('Aging') ? t.target + ' jam' : pct(t.target)}` : ''; };
     const lab = g => g ? `<span class="pill ${g}">${{g:'Tercapai',y:'Waspada',r:'Di bawah'}[g]}</span>` : '';
     const gO = grade('% Open', s.Open/T), gC = grade('% Canceled', s.Canceled/T), gA = grade('Rata-rata Aging Penyelesaian', s.agAvg);
@@ -334,16 +357,17 @@
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
   }
 
-  function tickets(rows) {
-    const q = el('q').value.trim().toLowerCase();
-    const list = applyDrill((q ? rows.filter(r => `${r.id} ${r.team} ${r.area} ${r.ci}`.toLowerCase().includes(q)) : rows)
-      .slice().sort((a, b) => (b.open || '').localeCompare(a.open || '')));
+  function tickets(rows, p = '') {
+    const q = el(p + 'q').value.trim().toLowerCase();
+    const sorted = (q ? rows.filter(r => `${r.id} ${r.team} ${r.area} ${r.ci}`.toLowerCase().includes(q)) : rows)
+      .slice().sort((a, b) => (b.open || '').localeCompare(a.open || ''));
+    const list = p ? applyDrill(sorted) : sorted;
     const LIMIT = 500;
-    el('tickCount').textContent = `${list.length.toLocaleString('id-ID')} tiket` + (list.length > LIMIT ? ` · tampil ${LIMIT} terbaru, CSV berisi semua` : '');
+    el(p + 'tickCount').textContent = `${list.length.toLocaleString('id-ID')} tiket` + (list.length > LIMIT ? ` · tampil ${LIMIT} terbaru, CSV berisi semua` : '');
     const yn = v => v == null ? '–' : v ? '✔' : '✘';
-    el('tTick').innerHTML = `<thead><tr><th class="l">WO ID</th><th class="l">Area</th><th class="l">Status</th><th class="l">Check In</th><th class="l">Open</th><th class="l">Pickup</th><th class="l">Selesai</th><th>Aging</th><th>Visit</th><th>Ontime</th><th>SLA</th><th>Sukses</th><th class="l">Team</th></tr></thead><tbody>`
+    el(p + 'tTick').innerHTML = `<thead><tr><th class="l">WO ID</th><th class="l">Area</th><th class="l">Status</th><th class="l">Check In</th><th class="l">Open</th><th class="l">Pickup</th><th class="l">Selesai</th><th>Aging</th><th>Visit</th><th>Ontime</th><th>SLA</th><th>Sukses</th><th class="l">Team</th></tr></thead><tbody>`
       + list.slice(0, LIMIT).map(r => `<tr><td class="l">${esc(r.id)}</td><td class="l">${esc(r.area)}</td><td class="l"><span class="st ${esc(r.st)}">${esc(r.st)}</span></td><td class="l">${esc(r.ci)}</td><td class="l">${fmtDT(r.open)}</td><td class="l">${fmtDT(r.pickup)}</td><td class="l">${fmtDT(r.done)}</td><td>${r.st === 'Done' ? aging(r.ag) : '–'}</td><td>${yn(r.v)}</td><td>${yn(r.o)}</td><td>${yn(r.sla)}</td><td>${yn(r.s)}</td><td class="l">${esc(r.team)}</td></tr>`).join('') + '</tbody>';
-    el('csvBtn').onclick = () => {
+    el(p + 'csvBtn').onclick = () => {
       const head = ['WO ID','Area','Status','Status Check In','Kategori','Tgl Open','Tgl Pickup','Tgl Selesai','Aging (Jam)','Visit','Ontime','SLA','Sukses','Team'];
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csv = [head, ...list.map(r => [r.id, r.area, r.st, r.ci, r.kat, fmtDT(r.open), fmtDT(r.pickup), fmtDT(r.done), r.ag ?? '', r.v ?? '', r.o ?? '', r.sla ?? '', r.s ?? '', r.team])].map(a => a.map(q).join(';')).join('\r\n');
@@ -361,6 +385,7 @@
     trend(rows);
     table('tTeam', groupBy(rows, 'team'), sortTeam, 'Team', null);
     tickets(rows);
+    if (el('dlg').open) tickets(rows, 'm');
     const days = rows.map(r => day(r.open)).filter(Boolean).sort();
     el('subtitle').textContent = days.length ? `Periode aktif ${days[0].split('-').reverse().join('/')} s.d. ${days.at(-1).split('-').reverse().join('/')} · ${rows.length.toLocaleString('id-ID')} tiket terfilter` : 'Tidak ada tiket untuk filter ini';
   }
@@ -390,8 +415,12 @@
   el('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDrill(c.dataset.k); });
   el('cards').addEventListener('keydown', e => { const c = e.target.closest('.card'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrill(c.dataset.k); } });
   el('drill').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
-    if (m === 'x') drill.key = null; else drill.mode = m; render(); });
-  el('fReset').onclick = () => { drill.key = null;['fBulan','fArea','fStatus','fKat'].forEach(id => el(id).value = 'Semua'); el('fDari').value = el('fSampai').value = ''; el('q').value = ''; render(); };
+    drill.mode = m; tickets(filtered(), 'm'); });
+  el('mq').addEventListener('input', () => tickets(filtered(), 'm'));
+  el('dlgClose').onclick = () => el('dlg').close();
+  el('dlg').addEventListener('click', e => { if (e.target === el('dlg')) el('dlg').close(); });  // klik di luar kotak
+  el('dlg').addEventListener('close', () => { const k = drill.key; drill.key = null; cards(stats(filtered())); document.querySelector(`.card[data-k="${k}"]`)?.focus(); });
+  el('fReset').onclick = () => {['fBulan','fArea','fStatus','fKat'].forEach(id => el(id).value = 'Semua'); el('fDari').value = el('fSampai').value = ''; el('q').value = ''; render(); };
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => DATA && trend(filtered()), 150); });
   load();
   setInterval(load, 60000);
