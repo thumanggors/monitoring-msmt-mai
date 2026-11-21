@@ -6,24 +6,27 @@
   <meta name="robots" content="noindex,nofollow">
   <title>MSMT Monitoring x PT. MEDIA AKSES INDONESIA</title>
   <style>
-    :root { --green:#16a34a; --amber:#d97706; --red:#dc2626; --accent:#2563eb; --accent2:#1d4ed8; --slate:#94a3b8;
-            --navy:#1f2a44; --ink:#1b2a41; --muted:#64748b; --line:#e2e8f0; --bg:#f4f6fa; --card:#fff;
-            --g-bg:#e3f6ee; --y-bg:#fff3dc; --r-bg:#fde9ea; --n-bg:#e6effd; }
+    :root { --green:#16a34a; --amber:#d97706; --red:#dc2626; --accent:#0f7a3d; --accent2:#0a4a35; --gold:#c9962e; --slate:#94a3b8;
+            --navy:#0a3d2c; --ink:#16302a; --muted:#5f7169; --line:#e1ebe5; --bg:#f3f7f4; --card:#fff;
+            --g-bg:#e3f6ee; --y-bg:#fff3dc; --r-bg:#fde9ea; --n-bg:#e4f3e9; }
     * { box-sizing:border-box; }
     body { font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif; margin:0; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
     .wrap { max-width:1900px; margin:0 auto; padding:0 32px; }
-    .topbar { position:relative; overflow:hidden; border-radius:0 0 22px 22px; box-shadow:0 14px 34px -20px rgba(15,70,140,.5);
-              background:linear-gradient(120deg,#e6f2ff,#cfe5fa,#e9f3ff,#c9e1f8); background-size:300% 300%; animation:hdShift 16s ease-in-out infinite; }
+    .topbar { position:relative; overflow:hidden; border-radius:0 0 22px 22px; box-shadow:0 14px 34px -20px rgba(10,74,53,.5);
+              background:linear-gradient(120deg,#e9f6ee,#cfe9d8,#f1f8ec,#cde6d4); background-size:300% 300%; animation:hdShift 16s ease-in-out infinite; }
     .hd-orb { position:absolute; border-radius:50%; filter:blur(38px); opacity:.5; animation:hdFloat 14s ease-in-out infinite alternate; pointer-events:none; }
-    .hd-orb.o1 { width:260px; height:260px; left:6%; top:-90px; background:#4cb2ef; }
-    .hd-orb.o2 { width:300px; height:300px; left:46%; bottom:-150px; background:#7f8cf0; animation-duration:18s; }
-    .hd-orb.o3 { width:220px; height:220px; right:4%; top:-70px; background:#3bd1c0; animation-duration:16s; }
+    .hd-orb.o1 { width:260px; height:260px; left:6%; top:-90px; background:#3fae6a; }
+    .hd-orb.o2 { width:300px; height:300px; left:46%; bottom:-150px; background:#e0c088; animation-duration:18s; }
+    .hd-orb.o3 { width:220px; height:220px; right:4%; top:-70px; background:#2f9e7f; animation-duration:16s; }
     .hd-fg { position:relative; z-index:2; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-top:26px; padding-bottom:26px; }
-    .hd-title, .tools { background:rgba(255,255,255,.93); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 8px 24px -14px rgba(15,70,140,.45); }
+    .hd-title, .tools { background:rgba(255,255,255,.93); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 8px 24px -14px rgba(10,74,53,.45); }
     .hd-title { padding:14px 20px; display:flex; gap:16px; align-items:center; }
     .hd-title .brand-icon { height:64px; width:auto; }
     .hd-title .brand-text { display:block; height:22px; width:auto; margin-bottom:6px; }
     .topbar h1 { font-size:22px; font-weight:800; letter-spacing:-.02em; margin:0 0 4px; color:var(--navy); }
+    .topbar h1::before { content:""; display:inline-block; width:6px; height:20px; border-radius:3px; background:linear-gradient(180deg,#e0c088,#c9962e); margin-right:10px; vertical-align:-3px; }
+    .live::before { background:#14924a !important; }
+    footer { border-top:3px solid var(--accent2); background:#fff; }
     .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 10px; }
     .live { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:7px 14px; background:#fff; }
     .live::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c08a; margin-right:8px; box-shadow:0 0 0 4px rgba(34,192,138,.18); }
@@ -34,28 +37,28 @@
     h2 { font-size:15px; font-weight:700; margin:0 0 14px; color:var(--navy); display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
     h2 .muted { font-weight:500; }
     .muted { color:var(--muted); font-size:13px; }
-    .panel { background:var(--card); border-radius:12px; padding:20px; margin-bottom:18px; box-shadow:0 2px 12px rgba(30,70,130,.07); min-width:0; }
+    .panel { background:var(--card); border-radius:12px; padding:20px; margin-bottom:18px; box-shadow:0 2px 12px rgba(10,74,53,.07); min-width:0; }
     .alert { display:none; background:var(--r-bg); color:var(--red); padding:12px 14px; border-radius:10px; margin:12px 0; border:1px solid #f8c9cb; }
     .filters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) auto; gap:14px; align-items:end; margin:20px 0 22px; }
     .filters label { position:relative; display:block; }
     .filters label span { position:absolute; top:-8px; left:10px; padding:0 5px; background:var(--bg); font-size:11px; font-weight:600; color:var(--muted); }
     .filters select, .filters input { width:100%; height:44px; padding:0 12px; font:inherit; font-size:14px; border:1px solid #d9e1ec; border-radius:8px; background:#fff; color:var(--ink); }
-    .filters select:focus, .filters input:focus, button:focus-visible { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.18); }
+    .filters select:focus, .filters input:focus, button:focus-visible { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(15,122,61,.2); }
     button { height:44px; padding:0 18px; font:inherit; font-size:14px; font-weight:600; border:1px solid #d9e1ec; border-radius:8px; background:#fff; cursor:pointer; color:var(--ink); }
     button:hover { background:#f1f6fb; }
-    button.primary { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border:none; }
+    button.primary { background:linear-gradient(135deg,#14924a,#0a4a35); color:#fff; border:none; }
     .cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
-    .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 2px 12px rgba(30,70,130,.07); min-width:0; border-top:3px solid transparent; cursor:pointer; position:relative; transition:transform .15s, box-shadow .15s; }
-    .card:hover { transform:translateY(-2px); box-shadow:0 12px 26px -12px rgba(30,70,130,.3); }
+    .card { background:var(--card); border-radius:12px; padding:18px; box-shadow:0 2px 12px rgba(10,74,53,.07); min-width:0; border-top:3px solid transparent; cursor:pointer; position:relative; transition:transform .15s, box-shadow .15s; }
+    .card:hover { transform:translateY(-2px); box-shadow:0 12px 26px -12px rgba(10,74,53,.3); }
     .card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .card::after { content:"Lihat tiket →"; position:absolute; top:16px; right:16px; font-size:11px; font-weight:600; color:var(--accent); opacity:0; transition:opacity .15s; }
     .card:hover::after, .card.active::after { opacity:1; }
-    .card.active { box-shadow:0 0 0 2px var(--accent), 0 12px 26px -12px rgba(30,70,130,.3); }
+    .card.active { box-shadow:0 0 0 2px var(--accent), 0 12px 26px -12px rgba(10,74,53,.3); }
     #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
     #drill.on { display:flex; }
     #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
     #drill button.sel { background:var(--accent); color:#fff; border-color:var(--accent); }
-    .card.g { border-top-color:var(--green); } .card.y { border-top-color:var(--amber); } .card.r { border-top-color:var(--red); } .card.n { border-top-color:var(--accent); }
+    .card.g { border-top-color:var(--green); } .card.y { border-top-color:var(--amber); } .card.r { border-top-color:var(--red); } .card.n { border-top-color:var(--accent2); }
     .card .lbl { font-size:13px; color:var(--muted); font-weight:600; }
     .card .val { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:8px 0 4px; color:var(--navy); }
     .card .val.sm { font-size:20px; }
@@ -66,10 +69,10 @@
     .tbl { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
     th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
-    th { font-size:12px; color:var(--muted); font-weight:700; background:#f8fafc; position:sticky; top:0; cursor:pointer; user-select:none; }
+    th { font-size:12px; color:var(--muted); font-weight:700; background:#f4f9f6; position:sticky; top:0; cursor:pointer; user-select:none; }
     th:first-child, td:first-child, th.l, td.l { text-align:left; }
-    tbody tr:hover { background:#f8fbff; }
-    tfoot td { font-weight:800; color:var(--navy); background:#f8fafc; }
+    tbody tr:hover { background:#f2f9f4; }
+    tfoot td { font-weight:800; color:var(--navy); background:#f4f9f6; }
     td.g { color:var(--green); font-weight:700; } td.y { color:var(--amber); font-weight:700; } td.r { color:var(--red); font-weight:700; }
     .scroll { max-height:520px; overflow:auto; }
     .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin-bottom:8px; flex-wrap:wrap; }
@@ -77,7 +80,7 @@
     #trend { width:100%; height:300px; display:block; }
     #trend text { font-size:11px; fill:var(--muted); }
     .insight { list-style:none; padding:0; margin:0; }
-    .insight li { padding:10px 12px; border-radius:8px; background:#f8fafc; margin-bottom:8px; font-size:13.5px; }
+    .insight li { padding:10px 12px; border-radius:8px; background:#f4f9f6; margin-bottom:8px; font-size:13.5px; }
     .insight b { color:var(--navy); }
     .bar { position:relative; height:8px; border-radius:4px; background:#edf2f8; min-width:80px; }
     .bar > span { position:absolute; inset:0 auto 0 0; border-radius:4px; }
@@ -130,7 +133,7 @@
 
     <section class="panel">
       <h2>Tren Harian <span class="muted">per tanggal tiket open</span></h2>
-      <div class="legend"><span><i style="background:var(--green)"></i>Done</span><span><i style="background:var(--amber)"></i>Open</span><span><i style="background:var(--slate)"></i>Canceled</span><span><i style="background:var(--accent);height:3px"></i>% Sukses Rate</span></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>Done</span><span><i style="background:var(--amber)"></i>Open</span><span><i style="background:var(--slate)"></i>Canceled</span><span><i style="background:var(--gold);height:3px"></i>% Sukses Rate</span></div>
       <svg id="trend" role="img" aria-label="Grafik tren harian"></svg>
     </section>
 
@@ -326,8 +329,8 @@
       if (i % every === 0) { const [, m, dd] = d.name.split('-'); out += `<text x="${x + w/2}" y="${H - P.b + 16}" text-anchor="middle">${dd}/${m}</text>`; }
       if (d.sukses != null) line += `${line ? 'L' : 'M'}${x + w/2},${yp(d.sukses)}`;
     });
-    if (line) out += `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
-    days.forEach((d, i) => { if (d.sukses != null) out += `<circle cx="${P.l + i*bw + bw/2}" cy="${yp(d.sukses)}" r="3" fill="var(--accent)"><title>${d.name} · Sukses ${pct(d.sukses)}</title></circle>`; });
+    if (line) out += `<path d="${line}" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`;
+    days.forEach((d, i) => { if (d.sukses != null) out += `<circle cx="${P.l + i*bw + bw/2}" cy="${yp(d.sukses)}" r="3" fill="var(--gold)"><title>${d.name} · Sukses ${pct(d.sukses)}</title></circle>`; });
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
   }
 
