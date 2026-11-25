@@ -86,6 +86,13 @@
     .hm td.z { color:#b8c5be; cursor:default; font-weight:400; }
     .hm td:first-child { text-align:left; cursor:default; }
     .hm td:not(.z):not(:first-child):hover { outline:2px solid var(--accent); outline-offset:-2px; }
+    .slotbar { display:flex; height:10px; min-width:140px; border-radius:5px; overflow:hidden; background:#edf2f8; }
+    .slotbar i { display:block; height:100%; }
+    #tSlot td.c { text-align:center; cursor:pointer; font-weight:600; }
+    #tSlot td.c:hover { outline:2px solid var(--accent); outline-offset:-2px; }
+    #tSlot td.c.z { color:#b8c5be; cursor:default; font-weight:400; outline:none; }
+    #tSlot .pc { display:block; font-size:11px; font-weight:500; color:var(--muted); }
+    .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
     #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
     #drill.on { display:flex; }
     #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
@@ -168,6 +175,13 @@
         <ul class="insight" id="insight"></ul>
       </section>
     </div>
+
+    <section class="panel">
+      <h2>⏱️ Status Slot Time per Area <span class="muted">status check-in teknisi terhadap slot jadwal · klik angka untuk melihat tiketnya</span></h2>
+      <div class="legend" id="slotLegend"></div>
+      <div class="muted" style="margin-bottom:10px">Aturan: check-in lewat 30 menit dari jam mulai slot dihitung Telat. Slot Tidak Valid = tiket tanpa slot yang sah. % dihitung dari total tiket area.</div>
+      <div class="tbl"><table id="tSlot"></table></div>
+    </section>
 
     <section class="panel">
       <h2>Tren Harian <span class="muted">per tanggal tiket open</span></h2>
@@ -366,6 +380,27 @@
     });
   }
 
+  // ---- Status Slot Time per Area (kolom Status Check In: aturan slot di sheet ATURAN)
+  const SLOT = [['On Time','#16a34a'], ['Telat','#d97706'], ['Slot Tidak Valid','#7c3aed'], ['Tidak Check In','#dc2626']];
+  function slotTable(rows) {
+    const known = SLOT.map(x => x[0]);
+    const other = [...new Set(rows.map(r => r.ci).filter(c => c && !known.includes(c)))];
+    const cols = [...SLOT, ...other.map(o => [o, '#94a3b8'])];
+    const areas = [...new Set(rows.map(r => r.area).filter(Boolean))].sort();
+    const stat = rs => { const m = {}; for (const r of rs) { const k = r.ci || '(kosong)'; m[k] = (m[k] || 0) + 1; } return m; };
+    const sorted = areas.map(a => ({a, rs: rows.filter(r => r.area === a)})).sort((x, y) => y.rs.length - x.rs.length);
+    el('slotLegend').innerHTML = cols.map(([n, c]) => `<span><i class="dot" style="background:${c}"></i>${esc(n)}</span>`).join('');
+    const cell = (rs, k, tot, a) => { const n = rs.filter(r => (r.ci || '(kosong)') === k).length;
+      return n ? `<td class="c" data-a="${esc(a)}" data-k="${esc(k)}">${n}<span class="pc">${pct(n / tot)}</span></td>` : '<td class="c z">0</td>'; };
+    const bar = (rs, tot) => `<div class="slotbar">${cols.map(([n, c]) => { const v = rs.filter(r => (r.ci || '(kosong)') === n).length; return v ? `<i style="width:${v / tot * 100}%;background:${c}" title="${esc(n)}: ${v}"></i>` : ''; }).join('')}</div>`;
+    const line = (a, rs) => `<tr><td class="l">${a === null ? '' : sorted.findIndex(x => x.a === a) + 1}</td><td class="l">${a === null ? '<b>TOTAL</b>' : esc(a)}</td><td>${rs.length}</td>${cols.map(([k]) => cell(rs, k, rs.length || 1, a === null ? '' : a)).join('')}<td>${rs.length ? bar(rs, rs.length) : ''}</td></tr>`;
+    el('tSlot').innerHTML = `<thead><tr><th class="l">No</th><th class="l">Area</th><th>Total</th>${cols.map(([n, c]) => `<th style="border-bottom:3px solid ${c}">${esc(n)}</th>`).join('')}<th class="l">Komposisi</th></tr></thead><tbody>`
+      + (sorted.map(x => line(x.a, x.rs)).join('') || '<tr><td colspan="9" class="l muted">Tidak ada data</td></tr>') + `</tbody><tfoot>${rows.length ? line(null, rows) : ''}</tfoot>`;
+    el('tSlot').onclick = e => { const td = e.target.closest('td[data-k]'); if (!td) return;
+      const a = td.dataset.a, k = td.dataset.k;
+      openList(`${a || 'Semua area'} · Slot: ${k}`, rows.filter(r => (!a || r.area === a) && (r.ci || '(kosong)') === k)); };
+  }
+
   // ---- Peta area. Koordinat pusat kota; area baru tanpa koordinat dicatat di bawah peta.
   const COORD = {
     BANDUNG:[-6.9175,107.6191], BLITAR:[-8.0955,112.1609], BOYOLALI:[-7.5317,110.5958], GRESIK:[-7.1567,112.6555],
@@ -505,6 +540,7 @@
     const areas = groupBy(rows, 'area');
     table('tArea', areas, sortArea, 'Area', s, {onRow: g => openList('Area ' + g.name, rows.filter(r => r.area === g.name))});
     map(areas, rows);
+    slotTable(rows);
     daily();
     insight(areas);
     trend(rows);
