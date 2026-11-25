@@ -91,8 +91,21 @@
     #tSlot td.c { text-align:center; cursor:pointer; font-weight:600; }
     #tSlot td.c:hover { outline:2px solid var(--accent); outline-offset:-2px; }
     #tSlot td.c.z { color:#b8c5be; cursor:default; font-weight:400; outline:none; }
-    #tSlot span.g { color:var(--green); } #tSlot span.y { color:var(--amber); } #tSlot span.r { color:var(--red); }
-    #tSlot .pc { display:block; font-size:11px; font-weight:500; color:var(--muted); }
+    .slt { font-size:12.5px; border-collapse:separate; border-spacing:0; }
+    .slt th, .slt td { padding:7px 8px; white-space:nowrap; text-align:center; border-bottom:1px solid var(--line); cursor:default; }
+    .slt thead th { position:static; background:var(--navy); color:#fff; font-size:12px; border-left:1px solid rgba(255,255,255,.18); }
+    .slt thead tr:nth-child(2) th { background:#14583f; font-weight:600; font-size:11.5px; white-space:normal; line-height:1.2; }
+    .slt th.sg { border-left:2px solid #fff; }
+    .slt td.sg { border-left:2px solid var(--navy); }
+    .slt td.ar { text-align:left; font-weight:600; position:sticky; left:0; background:#fff; z-index:1; }
+    .slt td.k { font-weight:700; cursor:pointer; }
+    .slt td.k:hover { outline:2px solid var(--accent); outline-offset:-2px; }
+    .slt td.g { color:var(--green); } .slt td.y { color:#a16207; background:#fff3c4; } .slt td.r { color:var(--red); background:#fde2e2; }
+    .slt td.na { color:#b8c5be; font-weight:400; cursor:default; }
+    .slt tfoot td { background:#eef6f1; border-top:2px solid var(--navy); }
+    .slt tfoot td.y { background:#ffe9a8; } .slt tfoot td.r { background:#fbcfcf; }
+    .ic { display:inline-block; width:15px; height:15px; line-height:15px; border-radius:4px; font-size:10px; font-weight:800; text-align:center; margin-right:5px; color:#fff; }
+    .ic.g { background:var(--green); } .ic.y { background:var(--amber); } .ic.r { background:var(--red); }
     .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
     .rank { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
     .rk { background:var(--card); border-radius:12px; padding:14px 16px; box-shadow:0 2px 12px rgba(10,74,53,.07); border-top:3px solid var(--line); cursor:pointer; min-width:0; transition:transform .15s, box-shadow .15s; position:relative; }
@@ -206,9 +219,9 @@
     </div>
 
     <section class="panel">
-      <h2>⏱️ Rate per Area <span class="muted">% Visit · % Ontime · % SLA 24 Jam · % Sukses · klik angka untuk melihat tiketnya</span></h2>
-      <div class="muted" style="margin-bottom:10px">Warna mengikuti target (hijau ≥ target, kuning ≥ batas waspada, merah di bawahnya). Di bawah persen: tiket yang memenuhi / basis perhitungan.</div>
-      <div class="tbl"><table id="tSlot"></table></div>
+      <h2>⏱️ Status Slot Time per Area <span class="muted">slot berdasarkan jam Tgl Open · mengikuti filter · klik angka untuk melihat tiketnya</span></h2>
+      <div class="legend"><span><span class="ic g">✔</span> ≥ target</span><span><span class="ic y">!</span> ≥ batas waspada</span><span><span class="ic r">✖</span> di bawah batas waspada</span><span>Slot 1 = open 09:00–10:59, Slot 2 = 11:00–12:59, dst. Tiket open ≥ 19:00 tidak masuk slot.</span></div>
+      <div class="tbl"><table id="tSlot" class="slt"></table></div>
     </section>
 
     <section class="panel">
@@ -462,20 +475,28 @@
       el(id).onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.closest('.rk')?.click(); } }; });
   }
 
-  // ---- Rate per Area: % Visit, % Ontime, % SLA, % Sukses (rumus & basis sama dengan kartu KPI)
+  // ---- Status Slot Time per Area: 5 slot (jam Tgl Open) x 4 rate. Slot k = jam open 9,11,13,15,17 (+2 jam).
+  const SLOTS = [[9, 11], [11, 13], [13, 15], [15, 17], [17, 19]];
   const RATE = [['visit','% Visit Rate','% Visit Rate'], ['ontime','% Ontime Rate','% Ontime Rate'], ['sla','% SLA 24 Jam','% SLA 24 Jam'], ['sukses','% Sukses Rate','% Sukses Rate']];
+  const hourOf = r => +r.open.slice(11, 13);
   function slotTable(rows) {
     const calc = (rs, k) => { const d = DRILL[k], base = rs.filter(d.base), n = base.filter(d.ok).length; return {n, base: base.length, v: base.length ? n / base.length : null}; };
-    const areas = [...new Set(rows.map(r => r.area).filter(Boolean))].map(a => ({a, rs: rows.filter(r => r.area === a)})).sort((x, y) => y.rs.length - x.rs.length);
-    const cell = (rs, [k, , tk], a) => { const c = calc(rs, k);
-      return c.base ? `<td class="c" data-a="${esc(a)}" data-k="${k}"><span class="${grade(tk, c.v)}" style="font-weight:800">${pct(c.v)}</span><span class="pc">${c.n.toLocaleString('id-ID')} / ${c.base.toLocaleString('id-ID')}</span></td>` : '<td class="c z">–</td>'; };
-    const line = (a, rs, i) => `<tr><td class="l">${i}</td><td class="l">${a ? esc(a) : '<b>TOTAL</b>'}</td><td>${rs.length}</td>${RATE.map(c => cell(rs, c, a || '')).join('')}</tr>`;
-    el('tSlot').innerHTML = `<thead><tr><th class="l">No</th><th class="l">Area</th><th>Total</th>${RATE.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>`
-      + (areas.map((x, i) => line(x.a, x.rs, i + 1)).join('') || '<tr><td colspan="7" class="l muted">Tidak ada data</td></tr>') + `</tbody><tfoot>${rows.length ? line('', rows, '') : ''}</tfoot>`;
+    const areas = [...new Set(rows.map(r => r.area).filter(Boolean))].sort();
+    const mark = {g: '✔', y: '!', r: '✖'};
+    const cell = (rs, k, tk, a, si) => { const c = calc(rs, k);
+      if (c.v == null) return `<td class="k na${si > 0 && k === 'visit' ? ' sg' : ''}">–</td>`;
+      const g = grade(tk, c.v);
+      return `<td class="k ${g}${k === 'visit' ? ' sg' : ''}" data-a="${esc(a)}" data-s="${si}" data-k="${k}" title="${c.n} / ${c.base} tiket">${g ? `<span class="ic ${g}">${mark[g]}</span>` : ''}${pct(c.v)}</td>`; };
+    const inSlot = (rs, si) => rs.filter(r => hourOf(r) >= SLOTS[si][0] && hourOf(r) < SLOTS[si][1]);
+    const line = (a, rs, i) => `<tr><td>${i}</td><td class="ar">${a ? esc(a) : 'TOTAL'}</td>${SLOTS.map((_, si) => { const x = inSlot(rs, si); return RATE.map(([k, , tk]) => cell(x, k, tk, a, si)).join(''); }).join('')}</tr>`;
+    const lbl = ([a, b]) => `${String(a).padStart(2, '0')}:00-${String(b).padStart(2, '0')}:00`;
+    el('tSlot').innerHTML = `<thead><tr><th rowspan="2">NO</th><th rowspan="2" style="text-align:left">AREA</th>${SLOTS.map((sl, i) => `<th colspan="4" class="sg">SLOT ${i + 1} (${lbl(sl)})</th>`).join('')}</tr>`
+      + `<tr>${SLOTS.map(() => RATE.map(([, l], j) => `<th class="${j === 0 ? 'sg' : ''}">${l}</th>`).join('')).join('')}</tr></thead><tbody>`
+      + (areas.map((a, i) => line(a, rows.filter(r => r.area === a), i + 1)).join('') || '<tr><td colspan="22" class="muted">Tidak ada data</td></tr>') + `</tbody><tfoot>${rows.length ? line('', rows, '') : ''}</tfoot>`;
     el('tSlot').onclick = e => { const td = e.target.closest('td[data-k]'); if (!td) return;
-      const a = td.dataset.a, k = td.dataset.k;
-      openDrill(k, a ? rows.filter(r => r.area === a) : rows);
-      el('dlgTitle').textContent = `Daftar Tiket · ${a || 'Semua area'} · ${DRILL[k].lbl}`; };
+      const a = td.dataset.a, k = td.dataset.k, si = +td.dataset.s;
+      openDrill(k, inSlot(a ? rows.filter(r => r.area === a) : rows, si));
+      el('dlgTitle').textContent = `Daftar Tiket · ${a || 'Semua area'} · Slot ${si + 1} (${lbl(SLOTS[si])}) · ${DRILL[k].lbl}`; };
   }
 
   // ---- Peta area. Koordinat pusat kota; area baru tanpa koordinat dicatat di bawah peta.
