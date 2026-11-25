@@ -107,6 +107,12 @@
     .rkhead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
     .rkhead h2 { margin:0; }
     .rk-sec + .rk-sec { margin-top:20px; }
+    .rt { margin-top:14px; } .rt h3 { font-size:13px; margin:0 0 8px; color:var(--muted); font-weight:700; }
+    .rt .scroll { max-height:440px; }
+    .rt td.hl, .rt th.hl { background:#e9f6ee; }
+    .rt th.hl { color:var(--accent2); box-shadow:inset 0 -3px 0 var(--accent); }
+    .rt td.rn { font-weight:800; color:var(--navy); } .rt td.rn.na { color:#b8c5be; font-weight:400; }
+    .rt td.ar { color:var(--muted); font-size:12px; }
     #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
     #drill.on { display:flex; }
     #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
@@ -175,8 +181,10 @@
 
     <section class="panel">
       <div class="rkhead"><h2>🏆 Peringkat 5 Terbaik <span class="muted" id="rkNote"></span></h2><div class="chips" id="rkChips" style="margin:0"></div></div>
-      <div class="rk-sec"><h2>Per Kota</h2><div class="rank" id="rkKota"></div></div>
-      <div class="rk-sec"><h2>Per Team</h2><div class="rank" id="rkTeam"></div></div>
+      <div class="rk-sec"><h2>Per Kota</h2><div class="rank" id="rkKota"></div>
+        <div class="rt"><h3>Peringkat semua area <span class="muted" id="rtKotaN"></span></h3><div class="tbl scroll"><table id="rtKota"></table></div></div></div>
+      <div class="rk-sec"><h2>Per Team</h2><div class="rank" id="rkTeam"></div>
+        <div class="rt"><h3>Peringkat semua team <span class="muted" id="rtTeamN"></span></h3><div class="tbl scroll"><table id="rtTeam"></table></div></div></div>
     </section>
 
     <section class="panel">
@@ -429,6 +437,25 @@
         || `<div class="muted">Belum ada ${label.toLowerCase()} dengan basis ≥ ${min} tiket pada filter ini.</div>`;
     };
     build('rkKota', 'area', 'Kota'); build('rkTeam', 'team', 'Team');
+    const full = (id, by) => {
+      const all = groupBy(rows, by).filter(g => g.name !== '(kosong)');
+      const ranked = all.filter(g => m.val(g) != null && m.basis(g) >= min)
+        .sort((a, b) => (m.up ? m.val(b) - m.val(a) : m.val(a) - m.val(b)) || b.total - a.total);
+      const rest = all.filter(g => !ranked.includes(g)).sort((a, b) => b.total - a.total);
+      const COLK = [['total','Total'], ['Open','Open'], ['Canceled','Canceled'], ['Done','Done'], ['visit','% Visit','% Visit Rate','visit'], ['ontime','% Ontime','% Ontime Rate','ontime'],
+        ['slaR','% SLA','% SLA 24 Jam','sla'], ['sukses','% Sukses','% Sukses Rate','sukses'], ['agAvg','Aging','Rata-rata Aging Penyelesaian','aging']];
+      const hl = c => c[3] === rkSel || (rkSel === 'total' && c[0] === 'total') ? ' hl' : '';
+      const area = by === 'team' ? (t => { const c = {}; rows.filter(r => r.team === t).forEach(r => c[r.area] = (c[r.area] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; }) : null;
+      const row = (g, i) => `<tr class="click" data-n="${esc(g.name)}" tabindex="0"><td class="rn${i == null ? ' na' : ''}">${i == null ? '–' : i < 3 ? MEDAL[i] : i + 1}</td><td class="l">${esc(g.name)}</td>${by === 'team' ? `<td class="l ar">${esc(area(g.name))}</td>` : ''}`
+        + COLK.map(c => { const v = g[c[0]], k = c[2];
+            const txt = c[0] === 'agAvg' ? aging(v) : k ? pct(v) : (v ?? 0); return `<td class="${k ? grade(k, v) : ''}${hl(c)}">${txt}</td>`; }).join('') + '</tr>';
+      el(id).innerHTML = `<thead><tr><th>#</th><th class="l">${by === 'team' ? 'Team' : 'Area'}</th>${by === 'team' ? '<th class="l">Area</th>' : ''}${COLK.map(c => `<th class="${hl(c).trim()}">${c[1]}</th>`).join('')}</tr></thead><tbody>`
+        + ranked.map((g, i) => row(g, i)).join('') + rest.map(g => row(g, null)).join('') + '</tbody>';
+      el(id + 'N').textContent = `${ranked.length} diperingkat` + (rest.length ? ` · ${rest.length} di bawah ${min} tiket basis (tanpa peringkat)` : '') + ` · urut ${m.lbl}`;
+      el(id).onclick = e => { const tr = e.target.closest('tr[data-n]'); if (tr) openList(`${by === 'area' ? 'Kota' : 'Team'} ${tr.dataset.n}`, rows.filter(r => r[by] === tr.dataset.n)); };
+      el(id).onkeydown = e => { if (e.key === 'Enter') e.target.closest('tr[data-n]')?.click(); };
+    };
+    full('rtKota', 'area'); full('rtTeam', 'team');
     el('rkNote').textContent = `urut berdasarkan ${m.lbl}` + (m.min === 1 ? '' : ` · minimal ${min} tiket basis`) + ' · klik kartu untuk melihat tiket';
     ['rkKota', 'rkTeam'].forEach(id => { el(id).onclick = e => { const c = e.target.closest('.rk'); if (!c) return;
       openList(`${c.dataset.by === 'area' ? 'Kota' : 'Team'} ${c.dataset.n}`, rows.filter(r => r[c.dataset.by] === c.dataset.n)); };
