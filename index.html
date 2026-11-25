@@ -91,6 +91,7 @@
     #tSlot td.c { text-align:center; cursor:pointer; font-weight:600; }
     #tSlot td.c:hover { outline:2px solid var(--accent); outline-offset:-2px; }
     #tSlot td.c.z { color:#b8c5be; cursor:default; font-weight:400; outline:none; }
+    #tSlot span.g { color:var(--green); } #tSlot span.y { color:var(--amber); } #tSlot span.r { color:var(--red); }
     #tSlot .pc { display:block; font-size:11px; font-weight:500; color:var(--muted); }
     .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
     .rank { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
@@ -205,9 +206,8 @@
     </div>
 
     <section class="panel">
-      <h2>⏱️ Status Slot Time per Area <span class="muted">status check-in teknisi terhadap slot jadwal · klik angka untuk melihat tiketnya</span></h2>
-      <div class="legend" id="slotLegend"></div>
-      <div class="muted" style="margin-bottom:10px">Aturan: check-in lewat 30 menit dari jam mulai slot dihitung Telat. Slot Tidak Valid = tiket tanpa slot yang sah. % dihitung dari total tiket area.</div>
+      <h2>⏱️ Rate per Area <span class="muted">% Visit · % Ontime · % SLA 24 Jam · % Sukses · klik angka untuk melihat tiketnya</span></h2>
+      <div class="muted" style="margin-bottom:10px">Warna mengikuti target (hijau ≥ target, kuning ≥ batas waspada, merah di bawahnya). Di bawah persen: tiket yang memenuhi / basis perhitungan.</div>
       <div class="tbl"><table id="tSlot"></table></div>
     </section>
 
@@ -462,25 +462,20 @@
       el(id).onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.closest('.rk')?.click(); } }; });
   }
 
-  // ---- Status Slot Time per Area (kolom Status Check In: aturan slot di sheet ATURAN)
-  const SLOT = [['On Time','#16a34a'], ['Telat','#d97706'], ['Slot Tidak Valid','#7c3aed'], ['Tidak Check In','#dc2626']];
+  // ---- Rate per Area: % Visit, % Ontime, % SLA, % Sukses (rumus & basis sama dengan kartu KPI)
+  const RATE = [['visit','% Visit Rate','% Visit Rate'], ['ontime','% Ontime Rate','% Ontime Rate'], ['sla','% SLA 24 Jam','% SLA 24 Jam'], ['sukses','% Sukses Rate','% Sukses Rate']];
   function slotTable(rows) {
-    const known = SLOT.map(x => x[0]);
-    const other = [...new Set(rows.map(r => r.ci).filter(c => c && !known.includes(c)))];
-    const cols = [...SLOT, ...other.map(o => [o, '#94a3b8'])];
-    const areas = [...new Set(rows.map(r => r.area).filter(Boolean))].sort();
-    const stat = rs => { const m = {}; for (const r of rs) { const k = r.ci || '(kosong)'; m[k] = (m[k] || 0) + 1; } return m; };
-    const sorted = areas.map(a => ({a, rs: rows.filter(r => r.area === a)})).sort((x, y) => y.rs.length - x.rs.length);
-    el('slotLegend').innerHTML = cols.map(([n, c]) => `<span><i class="dot" style="background:${c}"></i>${esc(n)}</span>`).join('');
-    const cell = (rs, k, tot, a) => { const n = rs.filter(r => (r.ci || '(kosong)') === k).length;
-      return n ? `<td class="c" data-a="${esc(a)}" data-k="${esc(k)}">${n}<span class="pc">${pct(n / tot)}</span></td>` : '<td class="c z">0</td>'; };
-    const bar = (rs, tot) => `<div class="slotbar">${cols.map(([n, c]) => { const v = rs.filter(r => (r.ci || '(kosong)') === n).length; return v ? `<i style="width:${v / tot * 100}%;background:${c}" title="${esc(n)}: ${v}"></i>` : ''; }).join('')}</div>`;
-    const line = (a, rs) => `<tr><td class="l">${a === null ? '' : sorted.findIndex(x => x.a === a) + 1}</td><td class="l">${a === null ? '<b>TOTAL</b>' : esc(a)}</td><td>${rs.length}</td>${cols.map(([k]) => cell(rs, k, rs.length || 1, a === null ? '' : a)).join('')}<td>${rs.length ? bar(rs, rs.length) : ''}</td></tr>`;
-    el('tSlot').innerHTML = `<thead><tr><th class="l">No</th><th class="l">Area</th><th>Total</th>${cols.map(([n, c]) => `<th style="border-bottom:3px solid ${c}">${esc(n)}</th>`).join('')}<th class="l">Komposisi</th></tr></thead><tbody>`
-      + (sorted.map(x => line(x.a, x.rs)).join('') || '<tr><td colspan="9" class="l muted">Tidak ada data</td></tr>') + `</tbody><tfoot>${rows.length ? line(null, rows) : ''}</tfoot>`;
+    const calc = (rs, k) => { const d = DRILL[k], base = rs.filter(d.base), n = base.filter(d.ok).length; return {n, base: base.length, v: base.length ? n / base.length : null}; };
+    const areas = [...new Set(rows.map(r => r.area).filter(Boolean))].map(a => ({a, rs: rows.filter(r => r.area === a)})).sort((x, y) => y.rs.length - x.rs.length);
+    const cell = (rs, [k, , tk], a) => { const c = calc(rs, k);
+      return c.base ? `<td class="c" data-a="${esc(a)}" data-k="${k}"><span class="${grade(tk, c.v)}" style="font-weight:800">${pct(c.v)}</span><span class="pc">${c.n.toLocaleString('id-ID')} / ${c.base.toLocaleString('id-ID')}</span></td>` : '<td class="c z">–</td>'; };
+    const line = (a, rs, i) => `<tr><td class="l">${i}</td><td class="l">${a ? esc(a) : '<b>TOTAL</b>'}</td><td>${rs.length}</td>${RATE.map(c => cell(rs, c, a || '')).join('')}</tr>`;
+    el('tSlot').innerHTML = `<thead><tr><th class="l">No</th><th class="l">Area</th><th>Total</th>${RATE.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>`
+      + (areas.map((x, i) => line(x.a, x.rs, i + 1)).join('') || '<tr><td colspan="7" class="l muted">Tidak ada data</td></tr>') + `</tbody><tfoot>${rows.length ? line('', rows, '') : ''}</tfoot>`;
     el('tSlot').onclick = e => { const td = e.target.closest('td[data-k]'); if (!td) return;
       const a = td.dataset.a, k = td.dataset.k;
-      openList(`${a || 'Semua area'} · Slot: ${k}`, rows.filter(r => (!a || r.area === a) && (r.ci || '(kosong)') === k)); };
+      openDrill(k, a ? rows.filter(r => r.area === a) : rows);
+      el('dlgTitle').textContent = `Daftar Tiket · ${a || 'Semua area'} · ${DRILL[k].lbl}`; };
   }
 
   // ---- Peta area. Koordinat pusat kota; area baru tanpa koordinat dicatat di bawah peta.
