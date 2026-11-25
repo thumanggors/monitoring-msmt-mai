@@ -93,6 +93,20 @@
     #tSlot td.c.z { color:#b8c5be; cursor:default; font-weight:400; outline:none; }
     #tSlot .pc { display:block; font-size:11px; font-weight:500; color:var(--muted); }
     .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+    .rank { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
+    .rk { background:var(--card); border-radius:12px; padding:14px 16px; box-shadow:0 2px 12px rgba(10,74,53,.07); border-top:3px solid var(--line); cursor:pointer; min-width:0; transition:transform .15s, box-shadow .15s; position:relative; }
+    .rk:hover { transform:translateY(-2px); box-shadow:0 12px 26px -12px rgba(10,74,53,.3); }
+    .rk:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .rk.p1 { border-top-color:#d4a017; background:linear-gradient(180deg,#fffaf0,#fff 60%); } .rk.p2 { border-top-color:#9aa5b1; } .rk.p3 { border-top-color:#b87333; }
+    .rk .medal { font-size:24px; line-height:1; }
+    .rk .nm { font-size:14px; font-weight:800; color:var(--navy); margin:6px 0 0; overflow-wrap:anywhere; }
+    .rk .ar { font-size:11.5px; color:var(--muted); min-height:15px; }
+    .rk .val { font-size:26px; font-weight:800; letter-spacing:-.02em; color:var(--navy); margin:6px 0 2px; }
+    .rk .sub { font-size:12px; color:var(--muted); }
+    .rk .tg { position:absolute; top:12px; right:12px; font-size:11px; font-weight:700; color:var(--muted); }
+    .rkhead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+    .rkhead h2 { margin:0; }
+    .rk-sec + .rk-sec { margin-top:20px; }
     #drill { display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; padding:10px 12px; background:var(--n-bg); border-radius:10px; font-size:13px; }
     #drill.on { display:flex; }
     #drill button { height:32px; padding:0 12px; font-size:13px; border-radius:999px; }
@@ -128,8 +142,8 @@
     .st { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
     .st.Done { background:var(--g-bg); color:var(--green); } .st.Open { background:var(--y-bg); color:var(--amber); } .st.Canceled { background:#eef2f6; color:#64748b; }
     footer { text-align:center; padding:20px; }
-    @media (max-width:1200px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .filters { grid-template-columns:repeat(3,minmax(0,1fr)); } .grid2, .grid2.dk { grid-template-columns:minmax(0,1fr); } }
-    @media (max-width:720px) { .wrap { padding:0 16px; } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .card .val { font-size:22px; } .tickhead input { min-width:0; width:100%; } }
+    @media (max-width:1200px) { .rank { grid-template-columns:repeat(3,minmax(0,1fr)); } .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .filters { grid-template-columns:repeat(3,minmax(0,1fr)); } .grid2, .grid2.dk { grid-template-columns:minmax(0,1fr); } }
+    @media (max-width:720px) { .rank { grid-template-columns:repeat(2,minmax(0,1fr)); } .wrap { padding:0 16px; } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .card .val { font-size:22px; } .tickhead input { min-width:0; width:100%; } }
   </style>
 </head>
 <body>
@@ -158,6 +172,12 @@
     </div>
 
     <div class="cards" id="cards"></div>
+
+    <section class="panel">
+      <div class="rkhead"><h2>🏆 Peringkat 5 Terbaik <span class="muted" id="rkNote"></span></h2><div class="chips" id="rkChips" style="margin:0"></div></div>
+      <div class="rk-sec"><h2>Per Kota</h2><div class="rank" id="rkKota"></div></div>
+      <div class="rk-sec"><h2>Per Team</h2><div class="rank" id="rkTeam"></div></div>
+    </section>
 
     <section class="panel">
       <h2>🗺️ Peta Area <span class="muted">ukuran lingkaran = jumlah tiket · warna = % Sukses Rate terhadap target · klik lingkaran untuk detail</span></h2>
@@ -380,6 +400,41 @@
     });
   }
 
+  // ---- Peringkat 5 terbaik per kota & per team (kartu KPI). Basis minimum agar 100% dari 1 tiket tidak menang.
+  const RK_MIN = 10;
+  const RK = {
+    sukses: {lbl:'% Sukses Rate', val: g => g.sukses, basis: g => g.total - g.Canceled, fmt: pct, up: true, key:'% Sukses Rate'},
+    ontime: {lbl:'% Ontime Rate', val: g => g.ontime, basis: g => g.oN, fmt: pct, up: true, key:'% Ontime Rate'},
+    visit:  {lbl:'% Visit Rate', val: g => g.visit, basis: g => g.total - g.Canceled, fmt: pct, up: true, key:'% Visit Rate'},
+    sla:    {lbl:'% SLA', val: g => g.slaR, basis: g => g.Done, fmt: pct, up: true, key:'% SLA 24 Jam'},
+    aging:  {lbl:'Aging Tercepat', val: g => g.agAvg, basis: g => g.agN, fmt: aging, up: false, key:'Rata-rata Aging Penyelesaian'},
+    total:  {lbl:'Tiket Terbanyak', val: g => g.total, basis: g => g.total, fmt: v => v.toLocaleString('id-ID'), up: true, min: 1},
+  };
+  let rkSel = 'sukses';
+  const MEDAL = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+  function ranking(rows) {
+    const m = RK[rkSel], min = m.min ?? RK_MIN;
+    el('rkChips').innerHTML = Object.entries(RK).map(([k, v]) => `<button type="button" data-r="${k}" class="${k === rkSel ? 'sel' : ''}">${v.lbl}</button>`).join('');
+    const areaOf = t => { const c = {}; rows.filter(r => r.team === t).forEach(r => c[r.area] = (c[r.area] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
+    const build = (id, by, label) => {
+      const all = groupBy(rows, by).filter(g => g.name !== '(kosong)');
+      const ok = all.filter(g => m.val(g) != null && m.basis(g) >= min)
+        .sort((a, b) => (m.up ? m.val(b) - m.val(a) : m.val(a) - m.val(b)) || b.total - a.total).slice(0, 5);
+      el(id).innerHTML = ok.map((g, i) => { const gr = m.key ? grade(m.key, m.val(g)) : '';
+        return `<div class="rk p${i + 1}" data-n="${esc(g.name)}" data-by="${by}" role="button" tabindex="0" aria-label="${esc(label)} peringkat ${i + 1}: ${esc(g.name)}">
+          <span class="tg">#${i + 1}</span><div class="medal">${MEDAL[i]}</div><div class="nm">${esc(g.name)}</div>
+          <div class="ar">${by === 'team' ? esc(areaOf(g.name)) : '&nbsp;'}</div>
+          <div class="val" style="${gr ? `color:var(--${{g:'green',y:'amber',r:'red'}[gr]})` : ''}">${m.fmt(m.val(g))}</div>
+          <div class="sub">${g.total} tiket · Done ${g.Done || 0} · Cancel ${g.Canceled || 0}</div></div>`; }).join('')
+        || `<div class="muted">Belum ada ${label.toLowerCase()} dengan basis ≥ ${min} tiket pada filter ini.</div>`;
+    };
+    build('rkKota', 'area', 'Kota'); build('rkTeam', 'team', 'Team');
+    el('rkNote').textContent = `urut berdasarkan ${m.lbl}` + (m.min === 1 ? '' : ` · minimal ${min} tiket basis`) + ' · klik kartu untuk melihat tiket';
+    ['rkKota', 'rkTeam'].forEach(id => { el(id).onclick = e => { const c = e.target.closest('.rk'); if (!c) return;
+      openList(`${c.dataset.by === 'area' ? 'Kota' : 'Team'} ${c.dataset.n}`, rows.filter(r => r[c.dataset.by] === c.dataset.n)); };
+      el(id).onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.closest('.rk')?.click(); } }; });
+  }
+
   // ---- Status Slot Time per Area (kolom Status Check In: aturan slot di sheet ATURAN)
   const SLOT = [['On Time','#16a34a'], ['Telat','#d97706'], ['Slot Tidak Valid','#7c3aed'], ['Tidak Check In','#dc2626']];
   function slotTable(rows) {
@@ -541,6 +596,7 @@
     table('tArea', areas, sortArea, 'Area', s, {onRow: g => openList('Area ' + g.name, rows.filter(r => r.area === g.name))});
     map(areas, rows);
     slotTable(rows);
+    ranking(rows);
     daily();
     insight(areas);
     trend(rows);
@@ -578,6 +634,7 @@
   el('drill').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
     drill.mode = m; tickets(drill.rows || filtered(), 'm'); });
   el('dkChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dkSel = b.dataset.d || null; daily(); } });
+  el('rkChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rkSel = b.dataset.r; ranking(filtered()); } });
   el('mq').addEventListener('input', () => tickets(drill.rows || filtered(), 'm'));
   el('dlgClose').onclick = () => el('dlg').close();
   el('dlg').addEventListener('click', e => { if (e.target === el('dlg')) el('dlg').close(); });  // klik di luar kotak
