@@ -15,7 +15,9 @@ warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 BASE_DIR = Path(__file__).resolve().parent
 SOURCE_GLOB = "*MSMT MONITORING*.xlsx"
 OUT = BASE_DIR / "data.json"
-INTERVAL = 60
+INTERVAL = 60          # cek Excel lokal (murah, tidak menyentuh GitHub)
+PUSH_GAP = 60 * 60     # jarak minimum antar commit+push ke GitHub (detik)
+last_push = 0.0
 
 
 def resolve_source():
@@ -81,7 +83,8 @@ pending_push = False
 
 
 def push():
-    global pending_push
+    global pending_push, last_push
+    last_push = time.time()
     r = git("push")
     pending_push = r.returncode != 0
     print(stamp(), "push:", "OK" if not pending_push else r.stderr.strip())
@@ -90,10 +93,13 @@ def push():
 def sync(last_mtime):
     src = resolve_source()
     mtime = src.stat().st_mtime_ns
+    wait = time.time() - last_push < PUSH_GAP
     if mtime == last_mtime:
-        if pending_push:
+        if pending_push and not wait:
             push()
         return mtime
+    if wait:
+        return last_mtime  # tunda: perubahan dikumpulkan, dikirim setelah jeda
     payload = extract(src)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(stamp(), f"data.json: {len(payload['rows'])} tiket")
