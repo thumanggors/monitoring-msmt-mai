@@ -16,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 SOURCE_GLOB = "*MSMT MONITORING*.xlsx"
 OUT = BASE_DIR / "data.json"
 INTERVAL = 60          # cek Excel lokal (murah, tidak menyentuh GitHub)
-PUSH_GAP = 60 * 60     # jarak minimum antar commit+push ke GitHub (detik)
+PUSH_GAP = 6 * 60 * 60 # jarak minimum antar commit+push ke GitHub (detik) = 6 jam
 last_push = 0.0
 
 
